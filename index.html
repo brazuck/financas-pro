@@ -142,6 +142,7 @@
           </div>
 
           <div class="flex items-center gap-1.5 lg:hidden shrink-0">
+            <span id="headerSyncStatusText" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">⚪ Modo Local</span>
             <button data-action="toggle-privacy" type="button" title="Modo Privacidade" class="privacy-btn p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm leading-none">👁️</button>
             <button data-action="toggle-theme" type="button" title="Tema" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm leading-none"><span id="headerMobileThemeIcon">🌙</span></button>
           </div>
@@ -603,16 +604,21 @@
                     <input id="fbPassword" type="password" placeholder="Senha (mín. 6)" class="px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
                   </div>
                   <div class="flex flex-wrap gap-2">
-                    <button id="btnFbLogin" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">Entrar</button>
-                    <button id="btnFbRegister" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">Criar Conta</button>
-                    <button id="btnFbAnon" type="button" class="bg-slate-200 dark:bg-slate-800 text-xs font-semibold px-3.5 py-2 rounded-xl">Entrar Anônimo</button>
+                    <button id="btnFbLogin" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">Entrar</button>
+                    <button id="btnFbRegister" type="button" class="bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-xs font-semibold px-3.5 py-2 rounded-xl">Criar Conta</button>
+                    <button id="btnFbAnon" type="button" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl">Anônimo</button>
                   </div>
                 </div>
-                <div id="fbLoggedInUI" class="hidden space-y-2.5">
+                <div id="fbLoggedInUI" class="hidden space-y-3">
                   <p class="text-xs text-emerald-600 dark:text-emerald-400 font-bold">✅ Conectado como: <span id="fbUserLabel"></span></p>
+                  <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                    <span class="text-xs font-semibold">🔄 Sincronização Automática em Tempo Real</span>
+                    <input id="toggleAutoSync" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600" />
+                  </label>
+                  <p id="fbErrorMsg" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 p-2.5 rounded-xl border border-rose-200 dark:border-rose-900"></p>
                   <div class="flex flex-wrap gap-2">
-                    <button id="btnCloudPush" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">⬆️ Enviar para Nuvem</button>
-                    <button id="btnCloudPull" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">⬇️ Baixar da Nuvem</button>
+                    <button id="btnCloudPush" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">⬆️ Enviar agora</button>
+                    <button id="btnCloudPull" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">⬇️ Baixar agora</button>
                     <button id="btnFbLogout" type="button" class="bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 text-xs font-semibold px-3.5 py-2 rounded-xl">Sair</button>
                   </div>
                 </div>
@@ -958,7 +964,8 @@
       const STORAGE_KEY = 'financaspro_state_v4';
       const PRIVACY_KEY = 'financaspro_privacy';
       const FB_CONFIG_KEY = 'financaspro_fb_config';
-
+      const AUTO_SYNC_KEY = 'financaspro_auto_sync';
+      const CLIENT_ID = 'cli_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
       const ROMI_CATEGORY = '🏢 Reembolso Romi';
       const VEHICLE_FIXED = ['Parcela', 'Seguro/IPVA'];
       const VEHICLE_EMOJI = { 'Combustível': '⛽', 'Manutenção': '🔧', 'Parcela': '🚗', 'Seguro/IPVA': '🛡️', 'Pedágio/Outros': '🛣️' };
@@ -979,15 +986,18 @@
         vehicleParams: { kmRate: 1.45, fuelPrice: 6.00, consumptionMin: 13, consumptionMax: 16, odometer: 48200 },
         maintenanceItems: [],
         isDemoData: false, selectedCompetence: getCurrentCompetence(), activeTab: 'dashboard',
-        romiPeriod: 'month', includeFixedVehicle: true
+        romiPeriod: 'month', includeFixedVehicle: true, updatedAt: 0
       };
 
       let donutChart = null, barChart = null, projChart = null;
       let confirmCallback = null;
       let importRows = [];
       let fbApp = null, fbAuth = null, fbDb = null, fbUser = null;
+      let isApplyingRemoteUpdate = false;
+      let syncDebounceTimer = null;
+      let unsubscribeSnapshot = null;
+      let isFirstSnapshot = true;
 
-      // ---- Utilitários ----
       function getCurrentCompetence() {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1061,10 +1071,6 @@
         seedDemoData();
       }
 
-      function saveState() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      }
-
       function seedDemoData() {
         const cur = getCurrentCompetence(), next1 = addMonths(cur, 1), next2 = addMonths(cur, 2);
         const past2 = getTodayDate(-2), in2 = getTodayDate(2), in5 = getTodayDate(5);
@@ -1092,34 +1098,57 @@
           { id: uid(), name: 'Pastilhas de Freio', intervalKm: 30000, lastKm: 20000 }
         ];
         state.recurringItems = [
-          { id: 'rec_sal', type: 'Receita Fixa', category: '💰 Salário', description: 'Salário Mensal', dayOfMonth: 5, amount: 6500, isVehicle: false },
-          { id: 'rec_alu', type: 'Despesa Fixa', category: '🏠 Moradia', description: 'Aluguel', dayOfMonth: 10, amount: 2000, isVehicle: false },
-          { id: 'rec_seg', type: 'Despesa Fixa', category: '🚗 Transporte', description: 'Seguro Auto', dayOfMonth: 12, amount: 260, isVehicle: true, vehicleSubtype: 'Seguro/IPVA' }
+          { id: 'rec_sal', description: 'Salário Mensal', type: 'Receita Fixa', category: '💰 Salário', amount: 6500, dayOfMonth: 5, isVehicle: false },
+          { id: 'rec_alu', description: 'Aluguel + Condomínio', type: 'Despesa Fixa', category: '🏠 Moradia', amount: 1850, dayOfMonth: 10, isVehicle: false },
+          { id: 'rec_seg', description: 'Seguro Auto (Mensal)', type: 'Despesa Fixa', category: '🚗 Transporte', amount: 260, dayOfMonth: 12, isVehicle: true, vehicleSubtype: 'Seguro/IPVA' }
         ];
-        state.budgets = { '🏠 Moradia': 2300, '🍔 Alimentação': 1200, '⛽ Combustível': 700, '🎮 Lazer': 400 };
+        state.budgets = { '🍔 Alimentação': 1200, '⛽ Combustível': 800, '🎮 Lazer': 400, '🛍️ Compras': 500 };
         state.transactions = [
-          { id: uid(), date: `${cur}-05`, competence: cur, type: 'Receita Fixa', category: '💰 Salário', description: 'Salário Mensal', paymentMethod: 'Pix', accountId: 'acc_itau', amount: 6500, status: 'Pago', installment: '1/1', recurringId: 'rec_sal' },
-          { id: uid(), date: `${cur}-10`, competence: cur, type: 'Reembolso Romi', category: ROMI_CATEGORY, description: 'Visita Clientes Interior', paymentMethod: 'Pix', accountId: 'acc_nu', amount: 1190, status: 'Pago', installment: '1/1', romi: { kmDistance: 600, kmValue: 870, expenseValue: 320 } },
-          { id: uid(), date: past2, competence: cur, type: 'Despesa Fixa', category: '📱 Assinaturas', description: 'Internet Fibra (Vencida)', paymentMethod: 'Pix', accountId: 'acc_nu', amount: 129.90, status: 'Pendente', installment: '1/1' },
-          { id: uid(), date: in2, competence: cur, type: 'Despesa Fixa', category: '🚗 Transporte', description: 'Financiamento Carro (15/36)', paymentMethod: 'Pix', accountId: 'acc_itau', amount: 1250, status: 'Pendente', installment: '15/36', debtId: 'debt_car', isVehicle: true, vehicleSubtype: 'Parcela' },
-          { id: uid(), date: in5, competence: cur, type: 'Despesa Variável', category: '⛽ Combustível', description: 'Posto Shell', paymentMethod: 'Crédito', cardId: 'card_nu', amount: 290, status: 'Pendente', installment: '1/1', isVehicle: true, vehicleSubtype: 'Combustível' },
-          { id: uid(), date: `${cur}-10`, competence: cur, type: 'Despesa Fixa', category: '🏠 Moradia', description: 'Aluguel', paymentMethod: 'Pix', accountId: 'acc_itau', amount: 2000, status: 'Pago', installment: '1/1', recurringId: 'rec_alu' },
-          { id: uid(), date: `${cur}-12`, competence: cur, type: 'Despesa Fixa', category: '🚗 Transporte', description: 'Seguro Auto', paymentMethod: 'Débito', accountId: 'acc_nu', amount: 260, status: 'Pago', installment: '1/1', recurringId: 'rec_seg', isVehicle: true, vehicleSubtype: 'Seguro/IPVA' },
-          { id: uid(), date: `${next1}-15`, competence: next1, type: 'Despesa Fixa', category: '🚗 Transporte', description: 'Financiamento Carro (16/36)', paymentMethod: 'Pix', accountId: 'acc_itau', amount: 1250, status: 'Pendente', installment: '16/36', debtId: 'debt_car', isVehicle: true, vehicleSubtype: 'Parcela' },
-          { id: uid(), date: `${next2}-15`, competence: next2, type: 'Despesa Fixa', category: '🚗 Transporte', description: 'Financiamento Carro (17/36)', paymentMethod: 'Pix', accountId: 'acc_itau', amount: 1250, status: 'Pendente', installment: '17/36', debtId: 'debt_car', isVehicle: true, vehicleSubtype: 'Parcela' },
-          { id: uid(), date: `${cur}-09`, competence: cur, type: 'Despesa Variável', category: '🍔 Alimentação', description: 'Supermercado', paymentMethod: 'Crédito', cardId: 'card_nu', amount: 680, status: 'Pago', installment: '1/1' },
-          { id: uid(), date: `${cur}-06`, competence: cur, type: 'Investimento', category: '📈 Rendimentos', description: 'Tesouro Selic', paymentMethod: 'Pix', accountId: 'acc_nu', amount: 800, status: 'Pago', installment: '1/1' }
+          { id: uid(), date: `${cur}-05`, competence: cur, type: 'Receita Fixa', category: '💰 Salário', description: 'Salário Mensal', paymentMethod: 'Pix', accountId: 'acc_itau', amount: 6500, status: 'Pago', recurringId: 'rec_sal' },
+          { id: uid(), date: `${cur}-08`, competence: cur, type: 'Reembolso Romi', category: ROMI_CATEGORY, description: 'Viagem Cliente SP', paymentMethod: 'Pix', accountId: 'acc_nu', amount: 1255, status: 'Pago', romi: { kmDistance: 700, kmValue: 1015, expenseValue: 240 } },
+          { id: uid(), date: past2, competence: cur, type: 'Despesa Fixa', category: '🏠 Moradia', description: 'Aluguel + Condomínio', paymentMethod: 'Pix', accountId: 'acc_itau', amount: 1850, status: 'Pendente', recurringId: 'rec_alu' },
+          { id: uid(), date: in2, competence: cur, type: 'Despesa Fixa', category: '🚗 Transporte', description: 'Financiamento Carro (15/36)', paymentMethod: 'Pix', accountId: 'acc_nu', amount: 1250, status: 'Pendente', debtId: 'debt_car', isVehicle: true, vehicleSubtype: 'Parcela' },
+          { id: uid(), date: in5, competence: cur, type: 'Despesa Fixa', category: '🚗 Transporte', description: 'Seguro Auto (Mensal)', paymentMethod: 'Pix', accountId: 'acc_nu', amount: 260, status: 'Pendente', recurringId: 'rec_seg', isVehicle: true, vehicleSubtype: 'Seguro/IPVA' },
+          { id: uid(), date: `${cur}-09`, competence: cur, type: 'Despesa Variável', category: '⛽ Combustível', description: 'Posto Shell Rodovia', paymentMethod: 'Crédito', cardId: 'card_nu', amount: 290, status: 'Pago', isVehicle: true, vehicleSubtype: 'Combustível' },
+          { id: uid(), date: `${cur}-11`, competence: cur, type: 'Despesa Variável', category: '🍔 Alimentação', description: 'Supermercado Assaí', paymentMethod: 'Crédito', cardId: 'card_nu', amount: 640, status: 'Pendente' },
+          { id: uid(), date: `${cur}-12`, competence: cur, type: 'Investimento', category: '📈 Rendimentos', description: 'Aporte Tesouro Selic', paymentMethod: 'Pix', accountId: 'acc_nu', amount: 800, status: 'Pago' },
+          { id: uid(), date: `${next1}-15`, competence: next1, type: 'Despesa Fixa', category: '🚗 Transporte', description: 'Financiamento Carro (16/36)', paymentMethod: 'Pix', accountId: 'acc_nu', amount: 1250, status: 'Pendente', debtId: 'debt_car', isVehicle: true, vehicleSubtype: 'Parcela' },
+          { id: uid(), date: `${next2}-15`, competence: next2, type: 'Despesa Fixa', category: '🚗 Transporte', description: 'Financiamento Carro (17/36)', paymentMethod: 'Pix', accountId: 'acc_nu', amount: 1250, status: 'Pendente', debtId: 'debt_car', isVehicle: true, vehicleSubtype: 'Parcela' }
         ];
-        saveState();
+        saveState(true);
       }
 
-      // ---- Cálculos ----
+      // ---- Tema Claro / Escuro ----
+      function initTheme() {
+        const saved = localStorage.getItem('financaspro_theme');
+        const dark = saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        updateThemeUI(dark);
+      }
+      function toggleTheme() {
+        const dark = !document.documentElement.classList.contains('dark');
+        document.documentElement.classList.toggle('dark', dark);
+        localStorage.setItem('financaspro_theme', dark ? 'dark' : 'light');
+        updateThemeUI(dark);
+        if (state.activeTab === 'dashboard') { renderProjection(); renderCharts(); }
+      }
+      function updateThemeUI(dark) {
+        const icon = dark ? '☀️' : '🌙';
+        const txt = dark ? 'Modo Claro' : 'Modo Escuro';
+        ['sidebarThemeIcon', 'mobileThemeIcon', 'headerMobileThemeIcon'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = icon;
+        });
+        const tEl = document.getElementById('sidebarThemeText');
+        if (tEl) tEl.textContent = txt;
+      }
+
+      // ---- Helpers de Contas, Selects e Navegação ----
       function getAccountBalance(accId) {
         const acc = state.accounts.find(a => a.id === accId);
-        if (!acc) return 0;
-        let bal = Number(acc.initialBalance || 0);
+        let bal = Number(acc?.initialBalance || 0);
         state.transactions.forEach(t => {
-          if (t.status !== 'Pago' || t.accountId !== accId) return;
+          if (t.accountId !== accId || t.status !== 'Pago') return;
           if (t.isTransfer) bal += t.transferDirection === 'in' ? t.amount : -t.amount;
           else if (t.isInvoicePayment) bal -= t.amount;
           else if (isIncome(t.type)) bal += t.amount;
@@ -1132,84 +1161,187 @@
         return state.goals.filter(g => g.accountId === accId).reduce((s, g) => s + Number(g.current || 0), 0);
       }
 
-      // ---- Tema e Abas ----
-      function initTheme() {
-        const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.classList.toggle('dark', isDark);
-        updateThemeUI();
-      }
-      function toggleTheme() {
-        document.documentElement.classList.toggle('dark');
-        updateThemeUI();
-        renderCharts();
-        renderProjection();
-      }
-      function updateThemeUI() {
-        const d = document.documentElement.classList.contains('dark');
-        document.getElementById('sidebarThemeIcon').textContent = d ? '☀️' : '🌙';
-        document.getElementById('sidebarThemeText').textContent = d ? 'Modo Claro' : 'Modo Escuro';
-        document.getElementById('mobileThemeIcon').textContent = d ? '☀️' : '🌙';
-        document.getElementById('headerMobileThemeIcon').textContent = d ? '☀️' : '🌙';
+      function populateSelects() {
+        const accOpts = state.accounts.length
+          ? state.accounts.map(a => `<option value="${a.id}">${a.emoji} ${a.name}</option>`).join('')
+          : '<option value="">Sem conta</option>';
+        const cardOpts = state.cards.length
+          ? state.cards.map(c => `<option value="${c.id}">💳 ${c.name}</option>`).join('')
+          : '<option value="">Sem cartão</option>';
+        ['txAccount', 'goalAccount', 'trFrom', 'trTo', 'impAccount'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { const cur = el.value; el.innerHTML = accOpts; if (cur) el.value = cur; }
+        });
+        ['txCard', 'impCard'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { const cur = el.value; el.innerHTML = cardOpts; if (cur) el.value = cur; }
+        });
+        const fc = document.getElementById('filterCategory');
+        if (fc) {
+          const cur = fc.value;
+          const allCats = [...new Set([...EXPENSE_CATS, ...INCOME_CATS])];
+          fc.innerHTML = '<option value="">Categorias</option>' + allCats.map(c => `<option value="${c}">${c}</option>`).join('');
+          fc.value = cur;
+        }
+        const ic = document.getElementById('impCompetence');
+        if (ic && !ic.value) ic.value = state.selectedCompetence;
       }
 
       function switchTab(tab) {
+        if (!TAB_TITLES[tab]) tab = 'dashboard';
         state.activeTab = tab;
-        document.getElementById('pageTitle').textContent = TAB_TITLES[tab] || '📊 Dashboard';
-        Object.keys(TAB_TITLES).forEach(t => document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab));
+        toggleDrawer(false);
+        Object.keys(TAB_TITLES).forEach(k => {
+          const sec = document.getElementById(`view-${k}`);
+          if (sec) sec.classList.toggle('hidden', k !== tab);
+        });
+        const pt = document.getElementById('pageTitle');
+        if (pt) pt.textContent = TAB_TITLES[tab];
         document.querySelectorAll('.nav-btn').forEach(b => {
-          const on = b.dataset.tab === tab;
-          b.className = on
-            ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 transition'
-            : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+          const act = b.dataset.tab === tab;
+          b.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition ${act ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'}`;
         });
         document.querySelectorAll('.bnav-btn').forEach(b => {
-          const on = b.dataset.tab === tab;
-          b.className = on
-            ? 'bnav-btn flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-bold text-indigo-600 dark:text-indigo-400'
-            : 'bnav-btn flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] font-medium text-slate-500 dark:text-slate-400';
+          const act = b.dataset.tab === tab;
+          b.className = `bnav-btn flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[11px] ${act ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-500 dark:text-slate-400 font-medium'}`;
         });
-        toggleDrawer(false);
         renderAll();
       }
 
-      // ---- Renderização Geral ----
       function renderAll() {
         document.getElementById('globalMonthPicker').value = state.selectedCompetence;
-        document.getElementById('impCompetence').value = state.selectedCompetence;
         document.getElementById('demoBanner').classList.toggle('hidden', !state.isDemoData);
         populateSelects();
-        renderDashboard();
-        renderExtrato();
-        renderRomiPanel();
-        renderGoals();
-        renderAccounts();
-        renderCards();
-        renderDebts();
-        renderRecurringAndBudgets();
+        if (state.activeTab === 'dashboard') renderDashboard();
+        else if (state.activeTab === 'extrato') renderExtrato();
+        else if (state.activeTab === 'romi') renderRomiPanel();
+        else if (state.activeTab === 'metas') renderGoals();
+        else if (state.activeTab === 'contas') renderAccounts();
+        else if (state.activeTab === 'cartoes') renderCards();
+        else if (state.activeTab === 'dividas') renderDebts();
+        else if (state.activeTab === 'recorrentes') renderRecurringAndBudgets();
       }
 
-      function populateSelects() {
-        const allCats = [...new Set([...EXPENSE_CATS, ...INCOME_CATS])];
-        const fCat = document.getElementById('filterCategory'), curFCat = fCat.value;
-        fCat.innerHTML = `<option value="">Categorias</option>` + allCats.map(c => `<option value="${c}">${c}</option>`).join('');
-        fCat.value = curFCat;
+      function saveState(skipCloud = false) {
+        if (!skipCloud) state.updatedAt = Date.now();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (!skipCloud && !isApplyingRemoteUpdate && fbUser && fbDb && isAutoSyncEnabled()) {
+          scheduleCloudPush();
+        }
+      }
 
-        const accOpts = state.accounts.map(a => `<option value="${a.id}">${a.emoji} ${a.name}</option>`).join('') || `<option value="">Sem conta</option>`;
-        ['txAccount', 'trFrom', 'trTo', 'impAccount', 'goalAccount'].forEach(id => {
-          const el = document.getElementById(id);
-          if (!el) return;
-          const cur = el.value;
-          el.innerHTML = accOpts;
-          if (cur && [...el.options].some(o => o.value === cur)) el.value = cur;
+      function isAutoSyncEnabled() {
+        const v = localStorage.getItem(AUTO_SYNC_KEY);
+        return v === null ? true : v === '1';
+      }
+
+      function getCloudDocRef() {
+        if (!fbDb || !fbUser) return null;
+        return fbDb.collection('users').doc(fbUser.uid).collection('financasPro').doc('state');
+      }
+
+      function setSyncIndicator(status, errDetail = '') {
+        const map = {
+          realtime: { full: '🟢 Tempo Real', short: '🟢 Tempo Real', badge: 'Tempo Real' },
+          saving: { full: '🟡 Salvando...', short: '🟡 Salvando...', badge: 'Salvando...' },
+          login: { full: '🟡 Nuvem (Login)', short: '🟡 Login', badge: 'Aguardando Login' },
+          local: { full: '⚪ Modo Local', short: '⚪ Modo Local', badge: 'Modo Local' },
+          error: { full: '🔴 Erro Nuvem', short: '🔴 Erro Nuvem', badge: 'Erro Nuvem' }
+        };
+        const info = map[status] || map.local;
+        const s1 = document.getElementById('syncStatusText');
+        const s2 = document.getElementById('mobileSyncStatusText');
+        const s3 = document.getElementById('headerSyncStatusText');
+        const b1 = document.getElementById('cloudBadge');
+        const errEl = document.getElementById('fbErrorMsg');
+        if (s1) s1.textContent = info.full;
+        if (s2) s2.textContent = info.full;
+        if (s3) s3.textContent = info.short;
+        if (b1) b1.textContent = info.badge;
+        if (errEl) {
+          errEl.textContent = errDetail ? `⚠️ ${errDetail}` : '';
+          errEl.classList.toggle('hidden', !errDetail);
+        }
+      }
+
+      function pushStateToCloud(showSuccessToast = false) {
+        const ref = getCloudDocRef();
+        if (!ref) return Promise.resolve();
+        setSyncIndicator('saving');
+        const payload = Object.assign({}, state, {
+          updatedAt: state.updatedAt || Date.now(),
+          clientId: CLIENT_ID
         });
+        return ref.set(payload)
+          .then(() => {
+            setSyncIndicator(isAutoSyncEnabled() ? 'realtime' : 'local');
+            if (showSuccessToast) showToast('⬆️ Dados enviados para a nuvem!');
+          })
+          .catch(err => {
+            setSyncIndicator('error', err.message || 'Falha ao salvar na nuvem.');
+            if (showSuccessToast) showToast(err.message, 'error');
+          });
+      }
 
-        const cardOpts = state.cards.map(c => `<option value="${c.id}">💳 ${c.name}</option>`).join('') || `<option value="">Sem cartão</option>`;
-        ['txCard', 'impCard'].forEach(id => {
-          const el = document.getElementById(id);
-          if (!el) return;
-          const cur = el.value;
-          el.innerHTML = cardOpts;
-          if (cur && [...el.options].some(o => o.value === cur)) el.value = cur;
+      function scheduleCloudPush() {
+        clearTimeout(syncDebounceTimer);
+        setSyncIndicator('saving');
+        syncDebounceTimer = setTimeout(() => {
+          pushStateToCloud(false);
+        }, 600);
+      }
+
+      function stopRealtimeSync() {
+        clearTimeout(syncDebounceTimer);
+        if (typeof unsubscribeSnapshot === 'function') {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+        isFirstSnapshot = true;
+      }
+
+      function startRealtimeSync() {
+        stopRealtimeSync();
+        const ref = getCloudDocRef();
+        if (!ref || !isAutoSyncEnabled()) {
+          setSyncIndicator(fbUser ? 'local' : 'local');
+          return;
+        }
+        setSyncIndicator('realtime');
+        isFirstSnapshot = true;
+        unsubscribeSnapshot = ref.onSnapshot(doc => {
+          if (!doc.exists) {
+            isFirstSnapshot = false;
+            // Se a nuvem estiver vazia, sobe os dados locais automaticamente
+            if (state.transactions.length || state.accounts.length) {
+              pushStateToCloud(false);
+            }
+            return;
+          }
+          const remote = doc.data();
+          if (!remote) return;
+          // Proteção contra loop infinito: ignora eco enviado por esta própria aba
+          if (remote.clientId === CLIENT_ID) {
+            isFirstSnapshot = false;
+            setSyncIndicator('realtime');
+            return;
+          }
+          const remoteUpdated = Number(remote.updatedAt || 0);
+          const localUpdated = Number(state.updatedAt || 0);
+          const shouldApply = state.isDemoData || (isFirstSnapshot && remoteUpdated >= localUpdated) || (remoteUpdated > localUpdated);
+
+          if (shouldApply) {
+            isApplyingRemoteUpdate = true;
+            state = Object.assign(state, remote, { isDemoData: false });
+            saveState(true);
+            renderAll();
+            isApplyingRemoteUpdate = false;
+            if (!isFirstSnapshot) showToast('🔄 Sincronizado da nuvem', 'info');
+          }
+          isFirstSnapshot = false;
+          setSyncIndicator('realtime');
+        }, err => {
+          setSyncIndicator('error', err.message || 'Erro de permissão ou conexão.');
         });
       }
 
@@ -1723,8 +1855,10 @@
 
       // ---- Firebase Dinâmico (Configurações) ----
       function initFirebaseFromStorage() {
+        const autoEl = document.getElementById('toggleAutoSync');
+        if (autoEl) autoEl.checked = isAutoSyncEnabled();
         const raw = localStorage.getItem(FB_CONFIG_KEY);
-        if (!raw) { updateCloudUI(false); return; }
+        if (!raw) { stopRealtimeSync(); updateCloudUI(false); return; }
         document.getElementById('fbConfigJson').value = raw;
         try {
           if (typeof firebase === 'undefined') throw new Error('SDK Firebase indisponível');
@@ -1735,10 +1869,13 @@
           fbAuth.onAuthStateChanged(user => {
             fbUser = user;
             updateCloudUI(true);
+            if (user && isAutoSyncEnabled()) startRealtimeSync();
+            else stopRealtimeSync();
           });
           updateCloudUI(true);
         } catch (err) {
           console.warn('Erro ao iniciar Firebase:', err);
+          setSyncIndicator('error', 'Erro ao iniciar Firebase: ' + err.message);
           updateCloudUI(false);
         }
       }
@@ -1748,10 +1885,9 @@
         document.getElementById('fbLoggedOutUI').classList.toggle('hidden', Boolean(fbUser));
         document.getElementById('fbLoggedInUI').classList.toggle('hidden', !fbUser);
         if (fbUser) document.getElementById('fbUserLabel').textContent = fbUser.email || 'Usuário Anônimo';
-        const statusTxt = fbUser ? '☁️ Nuvem Conectada' : (configured ? '🟡 Nuvem (Faça Login)' : '🟢 Local (Offline)');
-        document.getElementById('syncStatusText').textContent = statusTxt;
-        document.getElementById('mobileSyncStatusText').textContent = statusTxt;
-        document.getElementById('cloudBadge').textContent = fbUser ? 'Modo Nuvem' : 'Modo Local';
+        if (fbUser) setSyncIndicator(isAutoSyncEnabled() ? 'realtime' : 'local');
+        else if (configured) setSyncIndicator('login');
+        else setSyncIndicator('local');
       }
 
       // ---- Delegação Global de Cliques ----
@@ -2067,9 +2203,16 @@
         } catch { showToast('JSON do firebaseConfig inválido.', 'error'); }
       });
       document.getElementById('btnDisconnectCloud').addEventListener('click', () => {
+        stopRealtimeSync();
         localStorage.removeItem(FB_CONFIG_KEY);
         if (fbAuth && fbUser) fbAuth.signOut().catch(() => {});
         fbUser = null; updateCloudUI(false); showToast('Modo Local ativado.', 'info');
+      });
+      document.getElementById('toggleAutoSync').addEventListener('change', e => {
+        const on = e.target.checked;
+        localStorage.setItem(AUTO_SYNC_KEY, on ? '1' : '0');
+        if (on && fbUser) { startRealtimeSync(); showToast('🟢 Sincronização em Tempo Real ativada!'); }
+        else { stopRealtimeSync(); setSyncIndicator('local'); showToast('⚪ Sincronização automática pausada.', 'info'); }
       });
       document.getElementById('btnFbLogin').addEventListener('click', () => {
         if (!fbAuth) return;
@@ -2086,21 +2229,30 @@
         fbAuth.signInAnonymously().then(() => showToast('Conectado anonimamente!')).catch(err => showToast(err.message, 'error'));
       });
       document.getElementById('btnFbLogout').addEventListener('click', () => {
+        stopRealtimeSync();
         if (fbAuth) fbAuth.signOut().then(() => showToast('Desconectado.', 'info'));
       });
       document.getElementById('btnCloudPush').addEventListener('click', () => {
-        if (!fbDb || !fbUser) return;
-        fbDb.collection('users').doc(fbUser.uid).collection('financas').doc('state').set(state)
-          .then(() => showToast('⬆️ Dados enviados para a nuvem!')).catch(err => showToast(err.message, 'error'));
+        pushStateToCloud(true);
       });
       document.getElementById('btnCloudPull').addEventListener('click', () => {
-        if (!fbDb || !fbUser) return;
-        fbDb.collection('users').doc(fbUser.uid).collection('financas').doc('state').get()
+        const ref = getCloudDocRef();
+        if (!ref) return;
+        setSyncIndicator('saving');
+        ref.get()
           .then(doc => {
-            if (!doc.exists) { showToast('Nenhum dado salvo na nuvem ainda.', 'info'); return; }
+            if (!doc.exists) { setSyncIndicator(isAutoSyncEnabled() ? 'realtime' : 'local'); showToast('Nenhum dado salvo na nuvem ainda.', 'info'); return; }
+            isApplyingRemoteUpdate = true;
             state = Object.assign(state, doc.data(), { isDemoData: false });
-            saveState(); renderAll(); showToast('⬇️ Dados baixados da nuvem!');
-          }).catch(err => showToast(err.message, 'error'));
+            saveState(true);
+            renderAll();
+            isApplyingRemoteUpdate = false;
+            setSyncIndicator(isAutoSyncEnabled() ? 'realtime' : 'local');
+            showToast('⬇️ Dados baixados da nuvem!');
+          }).catch(err => {
+            setSyncIndicator('error', err.message);
+            showToast(err.message, 'error');
+          });
       });
 
       // ---- Importação CSV/OFX e Exportação ----
