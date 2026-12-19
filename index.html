@@ -679,51 +679,30 @@
       </div>
       <form id="quickForm" class="p-5 space-y-4">
         <input type="hidden" id="txId" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold mb-1">Tipo *</label>
-            <select id="txType" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-              <option value="Despesa Variável">📉 Despesa Variável</option>
-              <option value="Despesa Fixa">📌 Despesa Fixa</option>
-              <option value="Receita Fixa">💰 Receita Fixa</option>
-              <option value="Receita Variável">✨ Receita Variável</option>
-              <option value="Reembolso Romi">🏢 Reembolso Romi</option>
-              <option value="Investimento">📈 Investimento</option>
-            </select>
+
+        <!-- Bloco de Edição de Série / Parcelamento -->
+        <div id="seriesEditBox" class="hidden p-3.5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span id="seriesBadgeText" class="text-xs font-bold text-indigo-800 dark:text-indigo-300">🔁 Série de Parcelas</span>
+            <button data-action="del-series" type="button" class="text-[11px] font-semibold text-rose-600 hover:underline">🗑️ Excluir série</button>
           </div>
           <div>
-            <label class="block text-xs font-semibold mb-1">Categoria *</label>
-            <select id="txCategory" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
-          </div>
-        </div>
-
-        <!-- Bloco Reembolso Romi -->
-        <div id="romiBlock" class="hidden p-4 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-indigo-800 dark:text-indigo-300">🏢 Reembolso Romi</span>
-            <span id="romiLiveRate" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 text-indigo-600">R$ 1,45 / km</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div><label class="block text-[11px] font-semibold mb-1">KM Rodados</label><input id="romiKmDist" type="number" step="0.1" min="0" placeholder="Ex: 300" class="w-full px-3 py-2 text-sm font-semibold rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900" /></div>
-            <div><label class="block text-[11px] font-semibold mb-1">Reemb. KM (R$)</label><input id="romiKmVal" type="number" step="0.01" min="0" placeholder="Auto" class="w-full px-3 py-2 text-sm font-semibold rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900" /></div>
-            <div><label class="block text-[11px] font-semibold mb-1">Despesas (R$)</label><input id="romiExpVal" type="number" step="0.01" min="0" placeholder="0,00" class="w-full px-3 py-2 text-sm font-semibold rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900" /></div>
-          </div>
-        </div>
-
-        <!-- Bloco Custo do Veículo -->
-        <div id="vehicleCostBlock" class="p-3.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 space-y-2.5">
-          <label class="flex items-center gap-2 text-xs font-bold text-rose-800 dark:text-rose-300 cursor-pointer">
-            <input id="txIsVehicle" type="checkbox" class="w-4 h-4 rounded text-rose-600" />
-            <span>🚗 Associar como Custo do Veículo</span>
-          </label>
-          <div id="txVehicleTypeBox" class="hidden">
-            <select id="txVehicleSubtype" class="w-full px-3 py-2 text-sm rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900">
-              <option value="Combustível">⛽ Combustível</option>
-              <option value="Manutenção">🔧 Manutenção / Revisão</option>
-              <option value="Parcela">🚗 Parcela / Financiamento</option>
-              <option value="Seguro/IPVA">🛡️ Seguro / IPVA</option>
-              <option value="Pedágio/Outros">🛣️ Pedágio / Outros</option>
+            <label class="block text-[11px] font-semibold text-indigo-900 dark:text-indigo-200 mb-1">Aplicar alterações em:</label>
+            <select id="txEditScope" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900">
+              <option value="single">1️⃣ Apenas esta parcela</option>
+              <option value="future">⏭️ Esta e as próximas parcelas</option>
+              <option value="all">📅 Toda a série (editar 1º pagamento, qtd. e valores)</option>
             </select>
+          </div>
+          <div id="seriesFirstPayBox" class="hidden grid grid-cols-2 gap-2.5 pt-2 border-t border-indigo-200/70 dark:border-indigo-800/70">
+            <div>
+              <label class="block text-[11px] font-semibold mb-1">Data do 1º Pagamento</label>
+              <input id="txFirstDate" type="date" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold mb-1">Mês da 1ª Parcela</label>
+              <input id="txFirstCompetence" type="month" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900" />
+            </div>
           </div>
         </div>
 
@@ -733,17 +712,12 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold mb-1">Pagamento</label>
-            <select id="txPayment" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-              <option value="Pix">⚡ Pix</option>
-              <option value="Crédito">💳 Crédito</option>
-              <option value="Débito">🏧 Débito</option>
-              <option value="Dinheiro">💵 Dinheiro</option>
-            </select>
-          </div>
-          <div id="txAccountWrapper"><label class="block text-xs font-semibold mb-1">Conta Bancária</label><select id="txAccount" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select></div>
-          <div id="txCardWrapper" class="hidden"><label class="block text-xs font-semibold mb-1">Cartão de Crédito</label><select id="txCard" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select></div>
+          <div><label id="txAmountLabel" class="block text-xs font-semibold mb-1">Valor Total (R$) *</label><input id="txAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3.5 py-2.5 text-base font-extrabold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Descrição</label><input id="txDescription" type="text" placeholder="Ex: Posto Shell..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+        </div>
+        <div id="txDateCompRow" class="grid grid-cols-2 gap-3">
+          <div><label id="txDateLabel" class="block text-xs font-semibold mb-1">Data *</label><input id="txDate" type="date" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+          <div><label id="txCompLabel" class="block text-xs font-semibold mb-1">Competência *</label><input id="txCompetence" type="month" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -1011,6 +985,25 @@
         const [y, m] = comp.split('-').map(Number);
         const d = new Date(y, m - 1 + offset, 1);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      function addMonthsToDate(isoDate, offset) {
+        if (!isoDate) return getTodayDate();
+        const [y, m, day] = isoDate.split('-').map(Number);
+        const target = new Date(y, m - 1 + offset, 1);
+        const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+        const finalDay = Math.min(day || 1, lastDay);
+        return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(finalDay).padStart(2, '0')}`;
+      }
+      function getSeriesTransactions(tx) {
+        if (!tx) return [];
+        const key = tx.seriesId ? 'seriesId' : (tx.debtId ? 'debtId' : null);
+        if (!key) return [tx];
+        return state.transactions
+          .filter(t => t[key] === tx[key])
+          .sort((a, b) => (a.seriesIndex || 0) - (b.seriesIndex || 0) || a.competence.localeCompare(b.competence) || a.date.localeCompare(b.date));
+      }
+      function stripInstallmentSuffix(desc) {
+        return (desc || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim();
       }
       function formatBRL(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
       function formatDateBR(iso) { if (!iso) return '-'; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
@@ -1368,7 +1361,10 @@
               <p class="text-xs font-bold truncate mt-1">${t.description || t.category}</p>
               <p class="money-val text-xs font-extrabold text-rose-600 dark:text-rose-400">${formatBRL(t.amount)}</p>
             </div>
-            <button data-action="toggle-tx" data-id="${t.id}" type="button" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold px-3 py-1.5 rounded-xl transition">✅ Pagar</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-action="edit-tx" data-id="${t.id}" type="button" title="Editar lançamento" class="p-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs hover:bg-slate-50 transition">✏️</button>
+              <button data-action="toggle-tx" data-id="${t.id}" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold px-3 py-1.5 rounded-xl transition">✅ Pagar</button>
+            </div>
           </div>`;
         }).join('');
       }
@@ -1548,9 +1544,10 @@
           const inc = isIncome(t.type);
           const col = inc ? 'text-emerald-600' : t.type === 'Investimento' ? 'text-sky-600' : 'text-rose-600';
           const stCls = t.status === 'Pago' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300';
+          const instTag = (t.installment && t.installment !== '1/1') ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">🔁 ${t.installment}</span>` : '';
           return `<div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 space-y-2">
             <div class="flex justify-between gap-2">
-              <div class="min-w-0"><p class="font-bold text-sm truncate">${t.description || t.category}</p><p class="text-xs text-slate-500">${formatDateBR(t.date)} • ${t.category}</p></div>
+              <div class="min-w-0"><div class="flex items-center gap-1.5"><p class="font-bold text-sm truncate">${t.description || t.category}</p>${instTag}</div><p class="text-xs text-slate-500">${formatDateBR(t.date)} • ${t.category}</p></div>
               <p class="money-val font-extrabold text-sm whitespace-nowrap ${col}">${inc ? '+' : '-'} ${formatBRL(t.amount)}</p>
             </div>
             <div class="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
@@ -1570,9 +1567,10 @@
           const stCls = t.status === 'Pago' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300';
           const acc = state.accounts.find(a => a.id === t.accountId), card = state.cards.find(c => c.id === t.cardId);
           const src = card ? `💳 ${card.name}` : acc ? `${acc.emoji} ${acc.name}` : t.paymentMethod;
+          const instTag = (t.installment && t.installment !== '1/1') ? `<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">🔁 ${t.installment}</span>` : '';
           return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
             <td class="py-3 px-3 text-xs text-slate-500">${formatDateBR(t.date)}</td>
-            <td class="py-3 px-3"><div class="font-semibold">${t.description || t.category}</div><div class="text-xs text-slate-500">${t.category} ${t.isVehicle ? `• ${VEHICLE_EMOJI[t.vehicleSubtype] || '🚗'} ${t.vehicleSubtype}` : ''}</div></td>
+            <td class="py-3 px-3"><div class="font-semibold flex items-center">${t.description || t.category}${instTag}</div><div class="text-xs text-slate-500">${t.category} ${t.isVehicle ? `• ${VEHICLE_EMOJI[t.vehicleSubtype] || '🚗'} ${t.vehicleSubtype}` : ''}</div></td>
             <td class="py-3 px-3 text-xs text-slate-500">${src}</td>
             <td class="py-3 px-3 text-right money-val font-bold ${col}">${inc ? '+' : '-'} ${formatBRL(t.amount)}</td>
             <td class="py-3 px-3 text-center"><button data-action="toggle-tx" data-id="${t.id}" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold ${stCls}">${t.status}</button></td>
@@ -1653,15 +1651,23 @@
         }).join('') : `<p class="col-span-full text-xs text-slate-400 text-center py-4">Nenhum item de manutenção preventiva cadastrado.</p>`;
 
         document.getElementById('romiListContainer').innerHTML = rList.length ? rList.map(t => `
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex justify-between items-center text-xs">
-            <div><p class="font-bold">${t.description || 'Reembolso Romi'}</p><p class="text-slate-500">${formatDateBR(t.date)} • ${t.romi?.kmDistance || 0} km | Desp: <span class="money-val">${formatBRL(t.romi?.expenseValue || 0)}</span></p></div>
-            <span class="money-val font-extrabold text-emerald-600 text-sm">${formatBRL(t.amount)}</span>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex justify-between items-center gap-2 text-xs">
+            <div class="min-w-0"><p class="font-bold truncate">${t.description || 'Reembolso Romi'}</p><p class="text-slate-500">${formatDateBR(t.date)} • ${t.romi?.kmDistance || 0} km | Desp: <span class="money-val">${formatBRL(t.romi?.expenseValue || 0)}</span></p></div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="money-val font-extrabold text-emerald-600 text-sm">${formatBRL(t.amount)}</span>
+              <button data-action="edit-tx" data-id="${t.id}" type="button" title="Editar" class="p-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800">✏️</button>
+              <button data-action="del-tx" data-id="${t.id}" type="button" title="Excluir" class="p-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/50">🗑️</button>
+            </div>
           </div>`).join('') : `<p class="text-xs text-slate-400 py-4 text-center">Nenhum reembolso no período.</p>`;
 
         document.getElementById('vehCostsListContainer').innerHTML = vList.length ? vList.map(t => `
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex justify-between items-center text-xs">
-            <div><p class="font-bold">${VEHICLE_EMOJI[t.vehicleSubtype] || '🚗'} ${t.vehicleSubtype} — ${t.description || t.category}</p><p class="text-slate-500">${formatDateBR(t.date)} • ${t.status}</p></div>
-            <span class="money-val font-extrabold text-rose-600 text-sm">${formatBRL(t.amount)}</span>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex justify-between items-center gap-2 text-xs">
+            <div class="min-w-0"><p class="font-bold truncate">${VEHICLE_EMOJI[t.vehicleSubtype] || '🚗'} ${t.vehicleSubtype} — ${t.description || t.category}</p><p class="text-slate-500">${formatDateBR(t.date)} • ${t.status}</p></div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="money-val font-extrabold text-rose-600 text-sm">${formatBRL(t.amount)}</span>
+              <button data-action="edit-tx" data-id="${t.id}" type="button" title="Editar" class="p-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800">✏️</button>
+              <button data-action="del-tx" data-id="${t.id}" type="button" title="Excluir" class="p-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/50">🗑️</button>
+            </div>
           </div>`).join('') : `<p class="text-xs text-slate-400 py-4 text-center">Nenhum custo de veículo no período.</p>`;
       }
 
@@ -1750,67 +1756,49 @@
             </div>
           </div>`;
         }).join('') : `<p class="col-span-full text-center text-sm text-slate-400 py-8">Nenhuma dívida cadastrada. 🎉</p>`;
-      }
+      function updateSeriesEditUI() {
+        const id = document.getElementById('txId').value;
+        const tx = id ? state.transactions.find(t => t.id === id) : null;
+        const seriesList = tx ? getSeriesTransactions(tx) : [];
+        const isSeries = seriesList.length > 1;
+        const scope = document.getElementById('txEditScope').value;
 
-      // ---- 8. Recorrentes & Orçamentos ----
-      function renderRecurringAndBudgets() {
-        document.getElementById('recurringGrid').innerHTML = state.recurringItems.length ? state.recurringItems.map(r => `
-          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex justify-between items-center">
-            <div><p class="font-bold text-sm">${r.description}</p><p class="text-xs text-slate-500">${r.category} • Dia ${r.dayOfMonth}</p></div>
-            <div class="text-right"><p class="money-val font-extrabold text-sm">${formatBRL(r.amount)}</p><button data-action="del-rec" data-id="${r.id}" type="button" class="text-xs text-rose-600 mt-1">🗑️ Excluir</button></div>
-          </div>`).join('') : `<p class="col-span-full text-center text-sm text-slate-400 py-4">Nenhum item recorrente.</p>`;
+        document.getElementById('seriesEditBox').classList.toggle('hidden', !isSeries);
+        document.getElementById('seriesFirstPayBox').classList.toggle('hidden', !(isSeries && scope === 'all'));
 
-        const mExp = state.transactions.filter(t => t.competence === state.selectedCompetence && t.type.startsWith('Despesa'));
-        document.getElementById('budgetsGrid').innerHTML = EXPENSE_CATS.map(cat => {
-          const lim = state.budgets[cat] || 0;
-          const spent = mExp.filter(t => t.category === cat).reduce((s, t) => s + t.amount, 0);
-          const pct = lim > 0 ? (spent / lim) * 100 : 0;
-          return `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
-            <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold truncate">${cat}</span><input data-budget-cat="${cat}" type="number" min="0" step="50" value="${lim || ''}" placeholder="Teto R$" class="budget-input w-24 px-2 py-1 text-xs font-semibold text-right rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
-            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full ${pct >= 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${Math.min(pct, 100)}%"></div></div>
-            <div class="flex justify-between text-[11px] text-slate-500"><span>Gasto: <span class="money-val">${formatBRL(spent)}</span></span><span>${lim > 0 ? pct.toFixed(0) + '%' : 'Sem teto'}</span></div>
-          </div>`;
-        }).join('');
-      }
+        const showFreq = !isSeries || scope === 'all';
+        document.getElementById('frequencyWrapper').classList.toggle('hidden', !showFreq);
+        document.getElementById('txDateCompRow').classList.toggle('hidden', isSeries && scope === 'all');
 
-      // ---- Modal Lançamento Rápido ----
-      function populateTxCats() {
-        const type = document.getElementById('txType').value;
-        const cats = isIncome(type) ? INCOME_CATS : EXPENSE_CATS;
-        const sel = document.getElementById('txCategory');
-        sel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
-        if (type === 'Reembolso Romi') sel.value = ROMI_CATEGORY;
-        updateQuickBlocks();
-      }
+        const amtLabel = document.getElementById('txAmountLabel');
+        const freq = document.getElementById('txFrequency').value;
+        if (isSeries && scope === 'all') {
+          amtLabel.textContent = freq === 'installment' ? 'Valor Total da Compra (R$) *' : 'Valor de Cada Parcela (R$) *';
+        } else if (isSeries) {
+          amtLabel.textContent = 'Valor da Parcela (R$) *';
+        } else {
+          amtLabel.textContent = freq === 'repeat' ? 'Valor de Cada Mês (R$) *' : 'Valor Total (R$) *';
+        }
 
-      function updateQuickBlocks() {
-        const type = document.getElementById('txType').value;
-        const isRomi = type === 'Reembolso Romi' || document.getElementById('txCategory').value === ROMI_CATEGORY;
-        const isExp = type.startsWith('Despesa');
-        document.getElementById('romiBlock').classList.toggle('hidden', !isRomi);
-        document.getElementById('vehicleCostBlock').classList.toggle('hidden', !isExp);
-        document.getElementById('txAmount').readOnly = isRomi;
-        const isCredit = document.getElementById('txPayment').value === 'Crédito' && isExp;
-        document.getElementById('txAccountWrapper').classList.toggle('hidden', isCredit);
-        document.getElementById('txCardWrapper').classList.toggle('hidden', !isCredit);
-        if (isRomi) calcRomiLive(false);
-      }
-
-      function calcRomiLive(fromKm) {
-        const rate = state.vehicleParams.kmRate || 1.45;
-        const km = parseFloat(document.getElementById('romiKmDist').value) || 0;
-        const kvEl = document.getElementById('romiKmVal');
-        if (fromKm) kvEl.value = km > 0 ? (km * rate).toFixed(2) : '';
-        const kv = parseFloat(kvEl.value) || 0;
-        const ev = parseFloat(document.getElementById('romiExpVal').value) || 0;
-        document.getElementById('txAmount').value = (kv + ev) > 0 ? (kv + ev).toFixed(2) : '';
-        document.getElementById('romiLiveRate').textContent = `${formatBRL(km > 0 ? kv / km : rate)} / km`;
+        if (isSeries && scope === 'all') {
+          const totalSum = seriesList.reduce((s, item) => s + Number(item.amount || 0), 0);
+          document.getElementById('txAmount').value = freq === 'installment' ? totalSum.toFixed(2) : Number(tx.amount).toFixed(2);
+          document.getElementById('txDescription').value = tx.baseDescription || stripInstallmentSuffix(tx.description);
+        } else if (isSeries && tx) {
+          document.getElementById('txAmount').value = Number(tx.amount).toFixed(2);
+          document.getElementById('txDescription').value = scope === 'future'
+            ? (tx.baseDescription || stripInstallmentSuffix(tx.description))
+            : (tx.description || '');
+        }
+        updateFreqHint();
       }
 
       function openQuickModal(tx, preset, customDesc) {
         document.getElementById('quickForm').reset();
         if (tx) {
-          document.getElementById('quickModalTitle').textContent = '✏️ Editar Lançamento';
+          const seriesList = getSeriesTransactions(tx);
+          const isSeries = seriesList.length > 1;
+          document.getElementById('quickModalTitle').textContent = isSeries ? '✏️ Editar Parcela / Série' : '✏️ Editar Lançamento';
           document.getElementById('txId').value = tx.id;
           document.getElementById('txType').value = tx.type;
           populateTxCats();
@@ -1823,8 +1811,20 @@
           document.getElementById('txDate').value = tx.date;
           document.getElementById('txCompetence').value = tx.competence;
           document.getElementById('txStatus').value = tx.status;
-          document.getElementById('frequencyWrapper').classList.add('hidden');
-          document.getElementById('installmentsWrapper').classList.add('hidden');
+
+          document.getElementById('txEditScope').value = 'single';
+          if (isSeries) {
+            const first = seriesList[0];
+            document.getElementById('seriesBadgeText').textContent = `🔁 Parcela ${tx.installment || ''} • ${seriesList.length}x (1º pag.: ${formatDateBR(first.date)})`;
+            document.getElementById('txFirstDate').value = first.date;
+            document.getElementById('txFirstCompetence').value = first.competence;
+            document.getElementById('txFrequency').value = tx.seriesType || 'repeat';
+            document.getElementById('txInstallments').value = seriesList.length;
+          } else {
+            document.getElementById('txFrequency').value = 'single';
+            document.getElementById('txInstallments').value = 2;
+          }
+
           document.getElementById('txIsVehicle').checked = Boolean(tx.isVehicle);
           document.getElementById('txVehicleTypeBox').classList.toggle('hidden', !tx.isVehicle);
           if (tx.vehicleSubtype) document.getElementById('txVehicleSubtype').value = tx.vehicleSubtype;
@@ -1834,12 +1834,17 @@
             document.getElementById('romiExpVal').value = tx.romi.expenseValue;
           }
           updateQuickBlocks();
+          updateSeriesEditUI();
         } else {
           document.getElementById('quickModalTitle').textContent = '➕ Novo Lançamento';
           document.getElementById('txId').value = '';
           document.getElementById('txDate').value = getTodayDate();
           document.getElementById('txCompetence').value = state.selectedCompetence;
+          document.getElementById('txFrequency').value = 'single';
+          document.getElementById('txInstallments').value = 2;
+          document.getElementById('seriesEditBox').classList.add('hidden');
           document.getElementById('frequencyWrapper').classList.remove('hidden');
+          document.getElementById('txDateCompRow').classList.remove('hidden');
           document.getElementById('installmentsWrapper').classList.add('hidden');
           const isVehPreset = preset === 'vehicle' || preset === 'maint';
           document.getElementById('txIsVehicle').checked = isVehPreset;
@@ -1849,6 +1854,7 @@
           populateTxCats();
           if (preset === 'vehicle') { document.getElementById('txCategory').value = '⛽ Combustível'; document.getElementById('txVehicleSubtype').value = 'Combustível'; }
           if (preset === 'maint') { document.getElementById('txCategory').value = '🔧 Manutenção'; document.getElementById('txVehicleSubtype').value = 'Manutenção'; document.getElementById('txDescription').value = customDesc || ''; }
+          updateSeriesEditUI();
         }
         openModal('quickModal');
       }
@@ -1921,6 +1927,17 @@
           if (t) openQuickModal(t);
         }
         else if (act === 'del-tx') askConfirm('Excluir lançamento', 'Deseja excluir este lançamento?', () => { state.transactions = state.transactions.filter(x => x.id !== id); saveState(); renderAll(); });
+        else if (act === 'del-series') {
+          const curId = document.getElementById('txId').value;
+          const tx = state.transactions.find(x => x.id === curId);
+          if (!tx) return;
+          const list = getSeriesTransactions(tx);
+          askConfirm('Excluir toda a série', `Deseja excluir todas as ${list.length} parcelas desta série?`, () => {
+            const ids = new Set(list.map(x => x.id));
+            state.transactions = state.transactions.filter(x => !ids.has(x.id));
+            saveState(); closeModal('quickModal'); renderAll(); showToast(`${list.length} parcelas excluídas!`);
+          });
+        }
         else if (act === 'open-goal') { document.getElementById('goalForm').reset(); openModal('goalModal'); }
         else if (act === 'del-goal') askConfirm('Excluir caixinha', 'Deseja remover esta meta/caixinha?', () => { state.goals = state.goals.filter(x => x.id !== id); saveState(); renderAll(); });
         else if (act === 'goal-move') {
@@ -2011,9 +2028,97 @@
           expenseValue: parseFloat(document.getElementById('romiExpVal').value) || 0
         } : undefined;
 
+        function buildSeriesItems({ startDate, startComp, totalCount, mode, totalOrUnitAmount, baseDesc, existingList = [], debtId = null, firstStatus = 'Pendente' }) {
+          const sId = (existingList[0] && existingList[0].seriesId) ? existingList[0].seriesId : ('ser_' + uid());
+          const base = mode === 'repeat' ? totalOrUnitAmount : Math.floor((totalOrUnitAmount / totalCount) * 100) / 100;
+          const rem = mode === 'repeat' ? 0 : Number((totalOrUnitAmount - base * totalCount).toFixed(2));
+          const items = [];
+          for (let i = 0; i < totalCount; i++) {
+            const val = i === totalCount - 1 ? Number((base + rem).toFixed(2)) : base;
+            const lbl = `${i + 1}/${totalCount}`;
+            const oldItem = existingList[i];
+            const itemStatus = oldItem ? oldItem.status : (i === 0 ? firstStatus : 'Pendente');
+            items.push({
+              id: oldItem ? oldItem.id : uid(),
+              date: addMonthsToDate(startDate, i),
+              competence: addMonths(startComp, i),
+              type, category,
+              description: `${baseDesc} (${lbl})`,
+              baseDescription: baseDesc,
+              paymentMethod, accountId, cardId,
+              amount: val,
+              status: itemStatus,
+              installment: lbl,
+              seriesId: sId,
+              seriesType: mode,
+              seriesIndex: i + 1,
+              seriesTotal: totalCount,
+              debtId: debtId || (oldItem ? oldItem.debtId : undefined),
+              isVehicle, vehicleSubtype
+            });
+          }
+          return items;
+        }
+
         if (id) {
-          const i = state.transactions.findIndex(t => t.id === id);
-          if (i !== -1) state.transactions[i] = { ...state.transactions[i], type, category, amount, description, paymentMethod, accountId, cardId, date, competence, status, isVehicle, vehicleSubtype, romi };
+          const existing = state.transactions.find(t => t.id === id);
+          if (!existing) return;
+          const seriesList = getSeriesTransactions(existing);
+          const isSeries = seriesList.length > 1;
+          const scope = isSeries ? document.getElementById('txEditScope').value : 'single';
+
+          if (!isSeries) {
+            if (freq === 'single') {
+              const i = state.transactions.findIndex(t => t.id === id);
+              state.transactions[i] = { ...existing, type, category, amount, description, paymentMethod, accountId, cardId, date, competence, status, isVehicle, vehicleSubtype, romi };
+            } else {
+              // Converte lançamento único em série parcelada/repetida
+              state.transactions = state.transactions.filter(t => t.id !== id);
+              const items = buildSeriesItems({
+                startDate: date, startComp: competence, totalCount: count, mode: freq,
+                totalOrUnitAmount: amount, baseDesc: description || category, firstStatus: status
+              });
+              state.transactions.push(...items);
+            }
+          } else if (scope === 'single') {
+            const i = state.transactions.findIndex(t => t.id === id);
+            state.transactions[i] = { ...existing, type, category, amount, description, paymentMethod, accountId, cardId, date, competence, status, isVehicle, vehicleSubtype, romi };
+          } else if (scope === 'future') {
+            const curPos = seriesList.findIndex(t => t.id === id);
+            const cleanBase = stripInstallmentSuffix(description) || existing.baseDescription || category;
+            seriesList.slice(curPos).forEach((item, idx) => {
+              const tIdx = state.transactions.findIndex(t => t.id === item.id);
+              if (tIdx === -1) return;
+              const lbl = item.installment || `${curPos + idx + 1}/${seriesList.length}`;
+              state.transactions[tIdx] = {
+                ...item, type, category, amount, paymentMethod, accountId, cardId, isVehicle, vehicleSubtype,
+                baseDescription: cleanBase,
+                description: `${cleanBase} (${lbl})`,
+                ...(idx === 0 ? { date, competence, status } : {})
+              };
+            });
+          } else if (scope === 'all') {
+            const firstDate = document.getElementById('txFirstDate').value || seriesList[0].date;
+            const firstComp = document.getElementById('txFirstCompetence').value || firstDate.slice(0, 7);
+            const cleanBase = stripInstallmentSuffix(description) || existing.baseDescription || category;
+            const oldIds = new Set(seriesList.map(t => t.id));
+            state.transactions = state.transactions.filter(t => !oldIds.has(t.id));
+
+            if (freq === 'single') {
+              state.transactions.push({
+                id: existing.id, date: firstDate, competence: firstComp, type, category,
+                description: cleanBase, paymentMethod, accountId, cardId, amount, status,
+                installment: '1/1', isVehicle, vehicleSubtype, romi
+              });
+            } else {
+              const items = buildSeriesItems({
+                startDate: firstDate, startComp: firstComp, totalCount: count, mode: freq,
+                totalOrUnitAmount: amount, baseDesc: cleanBase, existingList: seriesList,
+                debtId: existing.debtId, firstStatus: status
+              });
+              state.transactions.push(...items);
+            }
+          }
         } else {
           if (isRomi && romi && romi.kmDistance > 0) {
             state.vehicleParams.odometer = Number(state.vehicleParams.odometer || 0) + romi.kmDistance;
@@ -2021,13 +2126,11 @@
           if (freq === 'single') {
             state.transactions.push({ id: uid(), date, competence, type, category, description, paymentMethod, accountId, cardId, amount, status, installment: '1/1', isVehicle, vehicleSubtype, romi });
           } else {
-            const base = freq === 'repeat' ? amount : Math.floor((amount / count) * 100) / 100;
-            const rem = freq === 'repeat' ? 0 : Number((amount - base * count).toFixed(2));
-            for (let i = 0; i < count; i++) {
-              const val = i === count - 1 ? Number((base + rem).toFixed(2)) : base;
-              const lbl = `${i + 1}/${count}`;
-              state.transactions.push({ id: uid(), date, competence: addMonths(competence, i), type, category, description: `${description || category} (${lbl})`, paymentMethod, accountId, cardId, amount: val, status: i === 0 ? status : 'Pendente', installment: lbl, isVehicle, vehicleSubtype });
-            }
+            const items = buildSeriesItems({
+              startDate: date, startComp: competence, totalCount: count, mode: freq,
+              totalOrUnitAmount: amount, baseDesc: description || category, firstStatus: status
+            });
+            state.transactions.push(...items);
           }
         }
         saveState(); closeModal('quickModal'); renderAll(); showToast('Lançamento salvo!');
@@ -2106,9 +2209,17 @@
         if (document.getElementById('debtAutoCreateTx').checked) {
           const rem = Math.max(0, d.totalInstallments - d.paidInstallments);
           const dayStr = String(Math.min(d.dueDay, 28)).padStart(2, '0');
+          const sId = 'debt_ser_' + dId;
           for (let i = 0; i < rem; i++) {
             const comp = addMonths(state.selectedCompetence, i), num = d.paidInstallments + i + 1;
-            state.transactions.push({ id: uid(), date: `${comp}-${dayStr}`, competence: comp, type: 'Despesa Fixa', category: '🚗 Transporte', description: `${d.name} (${num}/${d.totalInstallments})`, paymentMethod: 'Pix', accountId: state.accounts[0]?.id || '', amount: d.installmentAmount, status: 'Pendente', installment: `${num}/${d.totalInstallments}`, debtId: dId, isVehicle: d.isVehicle, vehicleSubtype: d.isVehicle ? 'Parcela' : '' });
+            state.transactions.push({
+              id: uid(), date: `${comp}-${dayStr}`, competence: comp, type: 'Despesa Fixa',
+              category: '🚗 Transporte', description: `${d.name} (${num}/${d.totalInstallments})`,
+              baseDescription: d.name, paymentMethod: 'Pix', accountId: state.accounts[0]?.id || '',
+              amount: d.installmentAmount, status: 'Pendente', installment: `${num}/${d.totalInstallments}`,
+              seriesId: sId, seriesType: 'repeat', seriesIndex: i + 1, seriesTotal: rem,
+              debtId: dId, isVehicle: d.isVehicle, vehicleSubtype: d.isVehicle ? 'Parcela' : ''
+            });
           }
         }
         saveState(); closeModal('debtModal'); renderAll(); showToast('Dívida salva!');
@@ -2148,13 +2259,18 @@
 
       function updateFreqHint() {
         const f = document.getElementById('txFrequency').value, w = document.getElementById('installmentsWrapper');
-        if (f === 'single') { w.classList.add('hidden'); return; }
+        const freqHidden = document.getElementById('frequencyWrapper').classList.contains('hidden');
+        if (f === 'single' || freqHidden) { w.classList.add('hidden'); return; }
         w.classList.remove('hidden');
         const a = parseFloat(document.getElementById('txAmount').value) || 0, n = Math.max(2, parseInt(document.getElementById('txInstallments').value, 10) || 2);
         document.getElementById('txCountLabel').textContent = f === 'repeat' ? 'Repetir por quantos meses?' : 'Número de parcelas';
         document.getElementById('installmentHint').textContent = a > 0 ? (f === 'repeat' ? `${n}x de ${formatBRL(a)} (Total: ${formatBRL(a * n)})` : `${n} parcelas de ${formatBRL(a / n)}`) : '';
       }
-      document.getElementById('txFrequency').addEventListener('change', updateFreqHint);
+      document.getElementById('txEditScope').addEventListener('change', updateSeriesEditUI);
+      document.getElementById('txFirstDate').addEventListener('change', e => {
+        if (e.target.value) document.getElementById('txFirstCompetence').value = e.target.value.slice(0, 7);
+      });
+      document.getElementById('txFrequency').addEventListener('change', () => { updateSeriesEditUI(); updateFreqHint(); });
       ['txAmount', 'txInstallments'].forEach(id => document.getElementById(id).addEventListener('input', updateFreqHint));
 
       ['filterSearch', 'filterType', 'filterCategory', 'filterStatus', 'filterVehicleOnly'].forEach(id => {
