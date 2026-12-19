@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR" class="antialiased">
 <head>
@@ -707,8 +708,78 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div><label class="block text-xs font-semibold mb-1">Valor Total (R$) *</label><input id="txAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3.5 py-2.5 text-base font-extrabold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Tipo *</label>
+            <select id="txType" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="Despesa Variável">Despesa Variável</option>
+              <option value="Despesa Fixa">Despesa Fixa</option>
+              <option value="Receita Fixa">Receita Fixa</option>
+              <option value="Receita Variável">Receita Variável</option>
+              <option value="Reembolso Romi">🏢 Reembolso Romi</option>
+              <option value="Investimento">Investimento</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Categoria *</label>
+            <select id="txCategory" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+          </div>
+        </div>
+
+        <!-- Bloco Reembolso Romi -->
+        <div id="romiBox" class="hidden p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 space-y-2.5">
+          <p class="text-xs font-bold text-indigo-800 dark:text-indigo-300">🏢 Detalhamento Reembolso Romi</p>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block text-[11px] font-semibold mb-1">KM Rodado</label><input id="romiKmDist" type="number" step="1" min="0" placeholder="0" class="w-full px-2.5 py-2 text-xs font-bold rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900" /></div>
+            <div><label class="block text-[11px] font-semibold mb-1">Valor KM (R$)</label><input id="romiKmVal" type="number" step="0.01" min="0" placeholder="0,00" class="w-full px-2.5 py-2 text-xs font-bold rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900" /></div>
+            <div><label class="block text-[11px] font-semibold mb-1">Despesas (R$)</label><input id="romiExpVal" type="number" step="0.01" min="0" placeholder="0,00" class="w-full px-2.5 py-2 text-xs font-bold rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900" /></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label id="txAmountLabel" class="block text-xs font-semibold mb-1">Valor Total (R$) *</label><input id="txAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3.5 py-2.5 text-base font-extrabold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
           <div><label class="block text-xs font-semibold mb-1">Descrição</label><input id="txDescription" type="text" placeholder="Ex: Posto Shell..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Pagamento</label>
+            <select id="txPayment" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="Pix">Pix</option>
+              <option value="Débito">Débito</option>
+              <option value="Crédito">Crédito</option>
+              <option value="Dinheiro">Dinheiro</option>
+            </select>
+          </div>
+          <div id="txAccountBox">
+            <label class="block text-xs font-semibold mb-1">Conta Bancária</label>
+            <select id="txAccount" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+          </div>
+          <div id="txCardBox" class="hidden">
+            <label class="block text-xs font-semibold mb-1">Cartão de Crédito</label>
+            <select id="txCard" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+          </div>
+        </div>
+
+        <!-- Bloco Custo do Veículo -->
+        <div id="txVehicleBox" class="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 space-y-2">
+          <label class="flex items-center gap-2 text-xs font-semibold text-rose-800 dark:text-rose-300 cursor-pointer">
+            <input id="txIsVehicle" type="checkbox" class="w-4 h-4 rounded text-rose-600" />
+            <span>🚗 Contabilizar como Custo do Veículo</span>
+          </label>
+          <div id="txVehicleTypeBox" class="hidden">
+            <select id="txVehicleSubtype" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900">
+              <option value="Combustível">⛽ Combustível</option>
+              <option value="Manutenção">🔧 Manutenção</option>
+              <option value="Parcela">🚗 Parcela</option>
+              <option value="Seguro/IPVA">🛡️ Seguro/IPVA</option>
+              <option value="Pedágio/Outros">🛣️ Pedágio/Outros</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="txDateCompRow" class="grid grid-cols-2 gap-3">
+          <div><label id="txDateLabel" class="block text-xs font-semibold mb-1">Data *</label><input id="txDate" type="date" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+          <div><label id="txCompLabel" class="block text-xs font-semibold mb-1">Competência *</label><input id="txCompetence" type="month" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1756,6 +1827,76 @@
             </div>
           </div>`;
         }).join('') : `<p class="col-span-full text-center text-sm text-slate-400 py-8">Nenhuma dívida cadastrada. 🎉</p>`;
+      }
+
+      // ---- 8. Recorrentes & Orçamentos ----
+      function renderRecurringAndBudgets() {
+        document.getElementById('recurringGrid').innerHTML = state.recurringItems.length ? state.recurringItems.map(r => {
+          const inc = isIncome(r.type);
+          return `<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-bold text-sm truncate">${r.description}</p>
+              <p class="text-xs text-slate-500">${r.category} • Dia ${r.dayOfMonth} ${r.isVehicle ? '• 🚗' : ''}</p>
+              <p class="money-val text-sm font-extrabold mt-1 ${inc ? 'text-emerald-600' : 'text-rose-600'}">${inc ? '+' : '-'} ${formatBRL(r.amount)}</p>
+            </div>
+            <button data-action="del-rec" data-id="${r.id}" type="button" class="text-xs p-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg">🗑️</button>
+          </div>`;
+        }).join('') : `<p class="col-span-full text-center text-sm text-slate-400 py-6">Nenhum item recorrente cadastrado.</p>`;
+
+        const mTx = state.transactions.filter(t => t.competence === state.selectedCompetence && t.type.startsWith('Despesa'));
+        document.getElementById('budgetsGrid').innerHTML = EXPENSE_CATS.map(cat => {
+          const lim = Number(state.budgets[cat] || 0);
+          const spent = mTx.filter(t => t.category === cat).reduce((s, t) => s + t.amount, 0);
+          const pct = lim > 0 ? Math.min(100, (spent / lim) * 100) : 0;
+          const col = pct >= 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500';
+          return `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold truncate">${cat}</span>
+              <input type="number" min="0" step="50" value="${lim || ''}" placeholder="Sem teto" data-budget-cat="${cat}" class="budget-input w-24 px-2 py-1 text-xs font-bold text-right rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+            <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full ${col}" style="width:${pct}%"></div></div>
+            <div class="flex justify-between text-[11px] text-slate-500"><span class="money-val">Gasto: ${formatBRL(spent)}</span><span>${lim > 0 ? `${pct.toFixed(0)}%` : '-'}</span></div>
+          </div>`;
+        }).join('');
+      }
+
+      // ---- Auxiliares do Modal de Lançamento Rápido ----
+      function populateTxCats() {
+        const type = document.getElementById('txType').value;
+        const catEl = document.getElementById('txCategory');
+        const list = type === 'Reembolso Romi' ? [ROMI_CATEGORY] : isIncome(type) ? INCOME_CATS : EXPENSE_CATS;
+        const cur = catEl.value;
+        catEl.innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join('');
+        if (list.includes(cur)) catEl.value = cur;
+        updateQuickBlocks();
+      }
+
+      function updateQuickBlocks() {
+        const type = document.getElementById('txType').value;
+        const cat = document.getElementById('txCategory').value;
+        const pay = document.getElementById('txPayment').value;
+        const isExp = type.startsWith('Despesa');
+        const isRomi = type === 'Reembolso Romi' || cat === ROMI_CATEGORY;
+        const isCredit = pay === 'Crédito' && isExp;
+
+        document.getElementById('romiBox').classList.toggle('hidden', !isRomi);
+        document.getElementById('txVehicleBox').classList.toggle('hidden', !isExp);
+        document.getElementById('txAccountBox').classList.toggle('hidden', isCredit);
+        document.getElementById('txCardBox').classList.toggle('hidden', !isCredit);
+      }
+
+      function calcRomiLive(fromDist) {
+        const kmDist = parseFloat(document.getElementById('romiKmDist').value) || 0;
+        const rate = Number(state.vehicleParams.kmRate || 1.45);
+        if (fromDist) {
+          document.getElementById('romiKmVal').value = kmDist > 0 ? (kmDist * rate).toFixed(2) : '';
+        }
+        const kmVal = parseFloat(document.getElementById('romiKmVal').value) || 0;
+        const expVal = parseFloat(document.getElementById('romiExpVal').value) || 0;
+        const total = kmVal + expVal;
+        if (total > 0) document.getElementById('txAmount').value = total.toFixed(2);
+      }
+
       function updateSeriesEditUI() {
         const id = document.getElementById('txId').value;
         const tx = id ? state.transactions.find(t => t.id === id) : null;
@@ -2487,3 +2628,4 @@
   </script>
 </body>
 </html>
+```
