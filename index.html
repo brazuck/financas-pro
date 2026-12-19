@@ -1224,4 +1224,474 @@
       function populateTxCats() {
         const type = document.getElementById('txType').value;
         const cats = isIncome(type) ? INCOME_CATS : EXPENSE_CATS;
-        const sel = document.
+        const sel = document.getElementById('txCategory');
+        sel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        if (type === 'Reembolso Romi') sel.value = ROMI_CATEGORY;
+        updateQuickBlocks();
+      }
+
+      function updateQuickBlocks() {
+        const type = document.getElementById('txType').value;
+        const isRomi = type === 'Reembolso Romi' || document.getElementById('txCategory').value === ROMI_CATEGORY;
+        const isExp = type.startsWith('Despesa');
+        document.getElementById('romiBlock').classList.toggle('hidden', !isRomi);
+        document.getElementById('vehicleCostBlock').classList.toggle('hidden', !isExp);
+        document.getElementById('txAmount').readOnly = isRomi;
+        const isCredit = document.getElementById('txPayment').value === 'Crédito' && isExp;
+        document.getElementById('txAccountWrapper').classList.toggle('hidden', isCredit);
+        document.getElementById('txCardWrapper').classList.toggle('hidden', !isCredit);
+        if (isRomi) calcRomiLive(false);
+        syncTypeChips(); updateQuickSummary();
+      }
+
+      function calcRomiLive(fromKm) {
+        const rate = state.vehicleParams.kmRate || 1.45;
+        const km = parseFloat(document.getElementById('romiKmDist').value) || 0;
+        const kvEl = document.getElementById('romiKmVal');
+        if (fromKm) kvEl.value = km > 0 ? (km * rate).toFixed(2) : '';
+        const kv = parseFloat(kvEl.value) || 0;
+        const ev = parseFloat(document.getElementById('romiExpVal').value) || 0;
+        document.getElementById('txAmount').value = (kv + ev) > 0 ? (kv + ev).toFixed(2) : '';
+        document.getElementById('romiLiveRate').textContent = `${formatBRL(km > 0 ? kv / km : rate)} / km`;
+      }
+
+      function openQuickModal(tx, preset) {
+        document.getElementById('quickForm').reset();
+        if (tx) {
+          document.getElementById('quickModalTitle').textContent = '✏️ Editar Lançamento';
+          document.getElementById('txId').value = tx.id;
+          document.getElementById('txType').value = tx.type;
+          populateTxCats();
+          document.getElementById('txCategory').value = tx.category;
+          document.getElementById('txAmount').value = tx.amount;
+          document.getElementById('txDescription').value = tx.description || '';
+          document.getElementById('txPayment').value = tx.paymentMethod;
+          if (tx.accountId) document.getElementById('txAccount').value = tx.accountId;
+          if (tx.cardId) document.getElementById('txCard').value = tx.cardId;
+          document.getElementById('txDate').value = tx.date;
+          document.getElementById('txCompetence').value = tx.competence;
+          document.getElementById('txStatus').value = tx.status;
+          document.getElementById('frequencyWrapper').classList.add('hidden');
+          document.getElementById('installmentsWrapper').classList.add('hidden');
+          document.getElementById('txIsVehicle').checked = Boolean(tx.isVehicle);
+          document.getElementById('txVehicleTypeBox').classList.toggle('hidden', !tx.isVehicle);
+          if (tx.vehicleSubtype) document.getElementById('txVehicleSubtype').value = tx.vehicleSubtype;
+          if (tx.romi) {
+            document.getElementById('romiKmDist').value = tx.romi.kmDistance;
+            document.getElementById('romiKmVal').value = tx.romi.kmValue;
+            document.getElementById('romiExpVal').value = tx.romi.expenseValue;
+          }
+          updateQuickBlocks();
+        } else {
+          document.getElementById('quickModalTitle').textContent = '➕ Novo Lançamento';
+          document.getElementById('txId').value = '';
+          document.getElementById('txDate').value = getTodayDate();
+          document.getElementById('txCompetence').value = state.selectedCompetence;
+          document.getElementById('frequencyWrapper').classList.remove('hidden');
+          document.getElementById('installmentsWrapper').classList.add('hidden');
+          document.getElementById('txIsVehicle').checked = preset === 'vehicle';
+          document.getElementById('txVehicleTypeBox').classList.toggle('hidden', preset !== 'vehicle');
+          if (preset === 'romi') document.getElementById('txType').value = 'Reembolso Romi';
+          else if (preset === 'vehicle') document.getElementById('txType').value = 'Despesa Variável';
+          populateTxCats();
+          if (preset === 'vehicle') document.getElementById('txCategory').value = '⛽ Combustível';
+        }
+        const q = id => document.getElementById(id);
+        ['txCompetence', 'txStatus'].forEach(id => { if (tx) q(id).dataset.manual = '1'; else delete q(id).dataset.manual; });
+        q('moreOpts').open = preset === 'vehicle';
+        updateFreqHint(); autoStatus(); syncTypeChips(); updateQuickSummary();
+        openModal('quickModal');
+        if (!tx) setTimeout(() => q(preset === 'romi' ? 'romiKmDist' : 'txAmount').focus(), 60);
+      }
+
+      // ---- Delegação Global de Cliques (ZERO onclick inline) ----
+      document.addEventListener('click', function (e) {
+        const tabBtn = e.target.closest('[data-tab]');
+        if (tabBtn) { switchTab(tabBtn.dataset.tab); return; }
+
+        const actEl = e.target.closest('[data-action]');
+        if (!actEl) return;
+        const act = actEl.dataset.action, id = actEl.dataset.id;
+
+        if (act === 'open-quick') openQuickModal(null, actEl.dataset.preset || null);
+        else if (act === 'open-drawer') toggleDrawer(true);
+        else if (act === 'close-drawer') toggleDrawer(false);
+        else if (act === 'toggle-theme') toggleTheme();
+        else if (act === 'open-modal') { toggleDrawer(false); openModal(actEl.dataset.target); }
+        else if (act === 'close-modal') closeModal(actEl.dataset.target);
+        else if (act === 'romi-period') {
+          state.romiPeriod = actEl.dataset.period;
+          document.getElementById('btnRomiPeriodMonth').className = state.romiPeriod === 'month' ? 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 shadow-sm' : 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-500';
+          document.getElementById('btnRomiPeriodYear').className = state.romiPeriod === 'year' ? 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 shadow-sm' : 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-500';
+          renderRomiPanel();
+        }
+        else if (act === 'toggle-tx') {
+          const t = state.transactions.find(x => x.id === id);
+          if (t) { t.status = t.status === 'Pago' ? 'Pendente' : 'Pago'; saveState(); renderAll(); }
+        }
+        else if (act === 'edit-tx') {
+          const t = state.transactions.find(x => x.id === id);
+          if (t) openQuickModal(t);
+        }
+        else if (act === 'del-tx') askConfirm('Excluir lançamento', 'Deseja excluir este lançamento?', () => { state.transactions = state.transactions.filter(x => x.id !== id); saveState(); renderAll(); });
+        else if (act === 'open-account') { document.getElementById('accountForm').reset(); document.getElementById('accId').value = ''; openModal('accountModal'); }
+        else if (act === 'del-acc') askConfirm('Excluir conta', 'Deseja excluir esta conta?', () => { state.accounts = state.accounts.filter(x => x.id !== id); saveState(); renderAll(); });
+        else if (act === 'open-transfer') {
+          if (state.accounts.length < 2) { showToast('Cadastre ao menos 2 contas.', 'info'); return; }
+          document.getElementById('transferForm').reset(); document.getElementById('trDate').value = getTodayDate(); openModal('transferModal');
+        }
+        else if (act === 'open-card') { document.getElementById('cardForm').reset(); document.getElementById('cardId').value = ''; openModal('cardModal'); }
+        else if (act === 'del-card') askConfirm('Excluir cartão', 'Deseja excluir este cartão?', () => { state.cards = state.cards.filter(x => x.id !== id); saveState(); renderAll(); });
+        else if (act === 'pay-card') {
+          const acc = state.accounts[0];
+          const pend = state.transactions.filter(t => t.cardId === id && t.competence === state.selectedCompetence && t.status === 'Pendente');
+          const sum = pend.reduce((s, t) => s + t.amount, 0);
+          if (sum <= 0) return;
+          pend.forEach(t => t.status = 'Pago');
+          if (acc) state.transactions.push({ id: uid(), date: getTodayDate(), competence: state.selectedCompetence, type: 'Pagamento Fatura', category: '💳 Fatura', description: 'Pagamento Fatura', paymentMethod: 'Débito', accountId: acc.id, amount: sum, status: 'Pago', isInvoicePayment: true });
+          saveState(); renderAll(); showToast('Fatura paga!');
+        }
+        else if (act === 'open-recurring') {
+          document.getElementById('recurringForm').reset();
+          document.getElementById('recCategory').innerHTML = [...new Set([...EXPENSE_CATS, ...INCOME_CATS])].map(c => `<option value="${c}">${c}</option>`).join('');
+          openModal('recurringModal');
+        }
+        else if (act === 'del-rec') askConfirm('Excluir item fixo', 'Remover este item recorrente?', () => { state.recurringItems = state.recurringItems.filter(x => x.id !== id); saveState(); renderAll(); });
+        else if (act === 'open-debt') { document.getElementById('debtForm').reset(); document.getElementById('debtId').value = ''; openModal('debtModal'); }
+        else if (act === 'del-debt') askConfirm('Excluir dívida', 'Excluir dívida e parcelas pendentes?', () => {
+          state.debts = state.debts.filter(x => x.id !== id);
+          state.transactions = state.transactions.filter(t => !(t.debtId === id && t.status === 'Pendente'));
+          saveState(); renderAll();
+        });
+        else if (act === 'pay-debt') {
+          const d = state.debts.find(x => x.id === id);
+          if (!d) return;
+          d.paidInstallments = Math.min(d.totalInstallments, d.paidInstallments + 1);
+          const linked = state.transactions.filter(t => t.debtId === d.id && t.status === 'Pendente').sort((a, b) => a.competence.localeCompare(b.competence))[0];
+          if (linked) linked.status = 'Pago';
+          else state.transactions.push({ id: uid(), date: getTodayDate(), competence: state.selectedCompetence, type: 'Despesa Fixa', category: '🚗 Transporte', description: `${d.name} (${d.paidInstallments}/${d.totalInstallments})`, paymentMethod: 'Pix', accountId: state.accounts[0]?.id || '', amount: d.installmentAmount, status: 'Pago', debtId: d.id, isVehicle: d.isVehicle, vehicleSubtype: d.isVehicle ? 'Parcela' : '' });
+          saveState(); renderAll(); showToast('Parcela paga!');
+        }
+      });
+
+      // ---- Submits de Formulários ----
+      // ---- Formulário simplificado: chips de tipo, resumo e padrões automáticos ----
+      const CHIP_BASE = 'px-3 py-2 text-xs font-semibold rounded-xl border ';
+      function syncTypeChips() {
+        const t = document.getElementById('txType').value;
+        document.querySelectorAll('#typeChips [data-type]').forEach(b => {
+          const on = b.dataset.type === t;
+          b.className = CHIP_BASE + (on ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-200 dark:border-slate-700');
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
+      function updateQuickSummary() {
+        const q = id => document.getElementById(id), txt = id => (q(id).options[q(id).selectedIndex] || {}).text || '';
+        const credit = q('txPayment').value === 'Crédito' && q('txType').value.startsWith('Despesa');
+        const f = q('txFrequency').value, hidden = q('frequencyWrapper').classList.contains('hidden');
+        const parts = [txt('txPayment').replace(/^\S+\s/, ''), credit ? txt('txCard') : txt('txAccount'), txt('txStatus').replace(/^\S+\s/, '')];
+        if (!hidden && f !== 'single') parts.push(f === 'repeat' ? 'repete' : 'parcelado');
+        q('quickSummary').textContent = parts.filter(Boolean).join(' · ');
+      }
+      function autoStatus() {
+        const q = id => document.getElementById(id);
+        if (q('txId').value || q('txStatus').dataset.manual) return;
+        const credit = q('txPayment').value === 'Crédito' && q('txType').value.startsWith('Despesa');
+        q('txStatus').value = (credit || q('txDate').value > getTodayDate()) ? 'Pendente' : 'Pago';
+      }
+      document.getElementById('typeChips').addEventListener('click', e => {
+        const b = e.target.closest('[data-type]'); if (!b) return;
+        const sel = document.getElementById('txType'); sel.value = b.dataset.type; sel.dispatchEvent(new Event('change'));
+      });
+      document.getElementById('txDate').addEventListener('change', () => {
+        const c = document.getElementById('txCompetence');
+        if (!c.dataset.manual && document.getElementById('txDate').value) c.value = document.getElementById('txDate').value.slice(0, 7);
+        autoStatus(); updateQuickSummary();
+      });
+      document.getElementById('txCompetence').addEventListener('input', e => { e.target.dataset.manual = '1'; });
+      document.getElementById('txStatus').addEventListener('change', e => { e.target.dataset.manual = '1'; updateQuickSummary(); });
+      ['txPayment', 'txFrequency', 'txAccount', 'txCard'].forEach(id => document.getElementById(id).addEventListener('change', () => { autoStatus(); updateQuickSummary(); }));
+
+      document.getElementById('quickForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const id = document.getElementById('txId').value;
+        const type = document.getElementById('txType').value;
+        const category = document.getElementById('txCategory').value;
+        const amount = parseFloat(document.getElementById('txAmount').value);
+        const description = document.getElementById('txDescription').value.trim();
+        const paymentMethod = document.getElementById('txPayment').value;
+        const isExp = type.startsWith('Despesa');
+        const isCredit = paymentMethod === 'Crédito' && isExp;
+        const accountId = isCredit ? '' : document.getElementById('txAccount').value;
+        const cardId = isCredit ? document.getElementById('txCard').value : '';
+        const date = document.getElementById('txDate').value;
+        const competence = document.getElementById('txCompetence').value || date.slice(0, 7);
+        const status = document.getElementById('txStatus').value;
+        const freq = document.getElementById('txFrequency').value;
+        const count = freq === 'single' ? 1 : Math.max(2, parseInt(document.getElementById('txInstallments').value, 10) || 2);
+        const isVehicle = isExp && document.getElementById('txIsVehicle').checked;
+        const vehicleSubtype = isVehicle ? document.getElementById('txVehicleSubtype').value : '';
+        const romi = (type === 'Reembolso Romi' || category === ROMI_CATEGORY) ? {
+          kmDistance: parseFloat(document.getElementById('romiKmDist').value) || 0,
+          kmValue: parseFloat(document.getElementById('romiKmVal').value) || 0,
+          expenseValue: parseFloat(document.getElementById('romiExpVal').value) || 0
+        } : undefined;
+
+        if (id) {
+          const i = state.transactions.findIndex(t => t.id === id);
+          if (i !== -1) state.transactions[i] = { ...state.transactions[i], type, category, amount, description, paymentMethod, accountId, cardId, date, competence, status, isVehicle, vehicleSubtype, romi };
+        } else if (freq === 'single') {
+          state.transactions.push({ id: uid(), date, competence, type, category, description, paymentMethod, accountId, cardId, amount, status, installment: '1/1', isVehicle, vehicleSubtype, romi });
+        } else {
+          const base = freq === 'repeat' ? amount : Math.floor((amount / count) * 100) / 100;
+          const rem = freq === 'repeat' ? 0 : Number((amount - base * count).toFixed(2));
+          for (let i = 0; i < count; i++) {
+            const val = i === count - 1 ? Number((base + rem).toFixed(2)) : base;
+            const lbl = `${i + 1}/${count}`;
+            state.transactions.push({ id: uid(), date, competence: addMonths(competence, i), type, category, description: `${description || category} (${lbl})`, paymentMethod, accountId, cardId, amount: val, status: i === 0 ? status : 'Pendente', installment: lbl, isVehicle, vehicleSubtype });
+          }
+        }
+        saveState(); closeModal('quickModal'); renderAll(); showToast('Lançamento salvo!');
+      });
+
+      document.getElementById('accountForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.accounts.push({ id: uid(), emoji: document.getElementById('accEmoji').value || '🏦', name: document.getElementById('accName').value.trim(), initialBalance: parseFloat(document.getElementById('accInitial').value) || 0, color: document.getElementById('accColor').value });
+        saveState(); closeModal('accountModal'); renderAll(); showToast('Conta salva!');
+      });
+
+      document.getElementById('transferForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const from = document.getElementById('trFrom').value, to = document.getElementById('trTo').value;
+        const amt = parseFloat(document.getElementById('trAmount').value), dt = document.getElementById('trDate').value;
+        if (from === to) { showToast('Escolha contas diferentes.', 'error'); return; }
+        state.transactions.push(
+          { id: uid(), date: dt, competence: dt.slice(0, 7), type: 'Transferência', category: '🔄 Transferência', description: 'Transferência enviada', accountId: from, amount: amt, status: 'Pago', isTransfer: true, transferDirection: 'out' },
+          { id: uid(), date: dt, competence: dt.slice(0, 7), type: 'Transferência', category: '🔄 Transferência', description: 'Transferência recebida', accountId: to, amount: amt, status: 'Pago', isTransfer: true, transferDirection: 'in' }
+        );
+        saveState(); closeModal('transferModal'); renderAll(); showToast('Transferência realizada!');
+      });
+
+      document.getElementById('cardForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.cards.push({ id: uid(), name: document.getElementById('cardName').value.trim(), color: document.getElementById('cardColor').value, limit: parseFloat(document.getElementById('cardLimit').value) || 0, closingDay: parseInt(document.getElementById('cardClosing').value, 10) || 25, dueDay: parseInt(document.getElementById('cardDue').value, 10) || 5 });
+        saveState(); closeModal('cardModal'); renderAll(); showToast('Cartão salvo!');
+      });
+
+      document.getElementById('debtForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const dId = uid();
+        const d = {
+          id: dId, emoji: document.getElementById('debtEmoji').value || '🚗', name: document.getElementById('debtName').value.trim(),
+          totalAmount: parseFloat(document.getElementById('debtTotal').value) || 0,
+          installmentAmount: parseFloat(document.getElementById('debtInstallmentVal').value) || 0,
+          totalInstallments: parseInt(document.getElementById('debtTotalInst').value, 10) || 1,
+          paidInstallments: parseInt(document.getElementById('debtPaidInst').value, 10) || 0,
+          dueDay: parseInt(document.getElementById('debtDueDay').value, 10) || 15,
+          isVehicle: document.getElementById('debtIsVehicle').checked
+        };
+        state.debts.push(d);
+        if (document.getElementById('debtAutoCreateTx').checked) {
+          const rem = Math.max(0, d.totalInstallments - d.paidInstallments);
+          const dayStr = String(Math.min(d.dueDay, 28)).padStart(2, '0');
+          for (let i = 0; i < rem; i++) {
+            const comp = addMonths(state.selectedCompetence, i), num = d.paidInstallments + i + 1;
+            state.transactions.push({ id: uid(), date: `${comp}-${dayStr}`, competence: comp, type: 'Despesa Fixa', category: '🚗 Transporte', description: `${d.name} (${num}/${d.totalInstallments})`, paymentMethod: 'Pix', accountId: state.accounts[0]?.id || '', amount: d.installmentAmount, status: 'Pendente', installment: `${num}/${d.totalInstallments}`, debtId: dId, isVehicle: d.isVehicle, vehicleSubtype: d.isVehicle ? 'Parcela' : '' });
+          }
+        }
+        saveState(); closeModal('debtModal'); renderAll(); showToast('Dívida salva!');
+      });
+
+      document.getElementById('recurringForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const isVeh = document.getElementById('recIsVehicle').checked;
+        state.recurringItems.push({ id: uid(), description: document.getElementById('recDescription').value.trim(), type: document.getElementById('recType').value, category: document.getElementById('recCategory').value, amount: parseFloat(document.getElementById('recAmount').value) || 0, dayOfMonth: parseInt(document.getElementById('recDay').value, 10) || 5, isVehicle: isVeh, vehicleSubtype: isVeh ? 'Seguro/IPVA' : '' });
+        saveState(); closeModal('recurringModal'); renderAll(); showToast('Recorrente salvo!');
+      });
+
+      // ---- Listeners de Controle ----
+      document.getElementById('globalMonthPicker').addEventListener('change', e => { if (e.target.value) { state.selectedCompetence = e.target.value; renderAll(); } });
+      document.getElementById('btnPrevMonth').addEventListener('click', () => { state.selectedCompetence = addMonths(state.selectedCompetence, -1); renderAll(); });
+      document.getElementById('btnNextMonth').addEventListener('click', () => { state.selectedCompetence = addMonths(state.selectedCompetence, 1); renderAll(); });
+      document.getElementById('txType').addEventListener('change', populateTxCats);
+      document.getElementById('txCategory').addEventListener('change', updateQuickBlocks);
+      document.getElementById('txPayment').addEventListener('change', updateQuickBlocks);
+      document.getElementById('txIsVehicle').addEventListener('change', e => document.getElementById('txVehicleTypeBox').classList.toggle('hidden', !e.target.checked));
+      document.getElementById('romiKmDist').addEventListener('input', () => calcRomiLive(true));
+      ['romiKmVal', 'romiExpVal'].forEach(id => document.getElementById(id).addEventListener('input', () => calcRomiLive(false)));
+      document.getElementById('toggleIncludeFixedVeh').addEventListener('change', e => { state.includeFixedVehicle = e.target.checked; renderRomiPanel(); });
+
+      ['paramKmRate', 'paramFuelPrice', 'paramConsMin', 'paramConsMax'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          state.vehicleParams = {
+            kmRate: parseFloat(document.getElementById('paramKmRate').value) || 1.45,
+            fuelPrice: parseFloat(document.getElementById('paramFuelPrice').value) || 6.00,
+            consumptionMin: parseFloat(document.getElementById('paramConsMin').value) || 13,
+            consumptionMax: parseFloat(document.getElementById('paramConsMax').value) || 16
+          };
+          saveState(); renderRomiPanel();
+        });
+      });
+
+      function updateFreqHint() {
+        const f = document.getElementById('txFrequency').value, w = document.getElementById('installmentsWrapper');
+        document.getElementById('txAmountLabel').textContent = (f === 'repeat' ? 'Valor de cada mês (R$) *' : f === 'installment' ? 'Valor total (R$) *' : 'Valor (R$) *');
+        updateQuickSummary();
+        if (f === 'single') { w.classList.add('hidden'); return; }
+        w.classList.remove('hidden');
+        const a = parseFloat(document.getElementById('txAmount').value) || 0, n = Math.max(2, parseInt(document.getElementById('txInstallments').value, 10) || 2);
+        document.getElementById('txCountLabel').textContent = f === 'repeat' ? 'Repetir por quantos meses?' : 'Número de parcelas';
+        document.getElementById('installmentHint').textContent = a > 0 ? (f === 'repeat' ? `${n}x de ${formatBRL(a)} (Total: ${formatBRL(a * n)})` : `${n} parcelas de ${formatBRL(a / n)}`) : '';
+      }
+      document.getElementById('txFrequency').addEventListener('change', updateFreqHint);
+      ['txAmount', 'txInstallments'].forEach(id => document.getElementById(id).addEventListener('input', updateFreqHint));
+
+      ['filterSearch', 'filterType', 'filterCategory', 'filterStatus', 'filterVehicleOnly'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderExtrato);
+        document.getElementById(id).addEventListener('change', renderExtrato);
+      });
+
+      document.getElementById('budgetsGrid').addEventListener('change', e => {
+        if (!e.target.classList.contains('budget-input')) return;
+        const cat = e.target.dataset.budgetCat, val = parseFloat(e.target.value) || 0;
+        if (val > 0) state.budgets[cat] = val; else delete state.budgets[cat];
+        saveState(); renderAll();
+      });
+
+      document.getElementById('btnGenerateRecurring').addEventListener('click', () => {
+        const c = state.selectedCompetence; let n = 0;
+        state.recurringItems.forEach(r => {
+          if (state.transactions.some(t => t.competence === c && t.recurringId === r.id)) return;
+          state.transactions.push({ id: uid(), date: `${c}-${String(Math.min(r.dayOfMonth, 28)).padStart(2, '0')}`, competence: c, type: r.type, category: r.category, description: r.description, paymentMethod: 'Pix', accountId: state.accounts[0]?.id || '', amount: r.amount, status: 'Pendente', installment: '1/1', recurringId: r.id, isVehicle: Boolean(r.isVehicle), vehicleSubtype: r.vehicleSubtype || '' });
+          n++;
+        });
+        saveState(); renderAll(); showToast(n ? `${n} lançamento(s) gerado(s)!` : 'Já gerados neste mês.', n ? 'success' : 'info');
+      });
+
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        confirmCallback = null;
+        closeModal('confirmModal');
+      });
+
+      document.getElementById('btnClearDemo').addEventListener('click', () => {
+        askConfirm('Limpar dados de exemplo', 'Apagar todos os dados fictícios para começar do zero?', () => {
+          state.transactions = []; state.accounts = []; state.cards = []; state.debts = []; state.recurringItems = []; state.budgets = {}; state.isDemoData = false;
+          saveState(); renderAll(); showToast('Dados de exemplo removidos!');
+        });
+      });
+
+      // ---- Importação CSV/OFX e Exportação ----
+      function downloadFile(content, name, mime) {
+        const blob = new Blob([content], { type: mime }), url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      }
+
+      document.getElementById('impDestType').addEventListener('change', () => {
+        const isCard = document.getElementById('impDestType').value === 'card';
+        document.getElementById('impAccBox').classList.toggle('hidden', isCard);
+        document.getElementById('impCardBox').classList.toggle('hidden', !isCard);
+        document.getElementById('impCompBox').classList.toggle('hidden', !isCard);
+      });
+
+      const dropZone = document.getElementById('dropZone'), fileInp = document.getElementById('importFileInput');
+      dropZone.addEventListener('click', () => fileInp.click());
+      fileInp.addEventListener('change', e => handleImportFile(e.target.files[0]));
+      dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drop-active'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-active'));
+      dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drop-active'); if (e.dataTransfer.files.length) handleImportFile(e.dataTransfer.files[0]); });
+
+      function handleImportFile(file) {
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = ev => {
+          const text = ev.target.result;
+          const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          importRows = [];
+          if (/<OFX>/i.test(text)) {
+            text.split(/<STMTTRN>/i).slice(1).forEach(b => {
+              const dt = (b.match(/<DTPOSTED>(\d{8})/i) || [])[1];
+              const amt = parseFloat(((b.match(/<TRNAMT>([-\d.,]+)/i) || [])[1] || '0').replace(',', '.'));
+              const desc = ((b.match(/<MEMO>([^<\r\n]+)/i) || b.match(/<NAME>([^<\r\n]+)/i) || [])[1] || 'OFX').trim();
+              if (dt && amt) importRows.push({ date: `${dt.slice(0,4)}-${dt.slice(4,6)}-${dt.slice(6,8)}`, description: desc, amount: Math.abs(amt), isExp: amt < 0 });
+            });
+          } else if (lines.length >= 2) {
+            const d = lines[0].includes(';') ? ';' : ',';
+            for (let i = 1; i < lines.length; i++) {
+              const c = lines[i].split(d).map(x => x.replace(/^"|"$/g, '').trim());
+              if (c.length < 3) continue;
+              const m = c[0].match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+              const date = m ? `${m[3]}-${m[2]}-${m[1]}` : getTodayDate();
+              const val = parseFloat(c[2].replace(/R\$|\s|\./g, '').replace(',', '.')) || 0;
+              if (val) importRows.push({ date, description: c[1], amount: Math.abs(val), isExp: val < 0 });
+            }
+          }
+          if (!importRows.length) { showToast('Nenhum item válido encontrado.', 'error'); return; }
+          document.getElementById('importPreviewCard').classList.remove('hidden');
+          document.getElementById('importPreviewStats').textContent = `${importRows.length} lançamento(s) pronto(s) para importar`;
+          document.getElementById('importPreviewList').innerHTML = importRows.map(x => `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 flex justify-between text-xs"><span>${formatDateBR(x.date)} — <strong>${x.description}</strong></span><span class="font-bold">${formatBRL(x.amount)}</span></div>`).join('');
+        };
+        r.readAsText(file);
+      }
+
+      document.getElementById('btnCancelImport').addEventListener('click', () => { importRows = []; document.getElementById('importPreviewCard').classList.add('hidden'); fileInp.value = ''; });
+      document.getElementById('btnConfirmImport').addEventListener('click', () => {
+        const isCard = document.getElementById('impDestType').value === 'card';
+        importRows.forEach(x => {
+          const isPosto = /POSTO|SHELL|IPIRANGA|GASOLINA/i.test(x.description);
+          state.transactions.push({
+            id: uid(), date: x.date, competence: isCard ? document.getElementById('impCompetence').value : x.date.slice(0, 7),
+            type: x.isExp || isCard ? 'Despesa Variável' : 'Receita Variável',
+            category: isPosto ? '⛽ Combustível' : (x.isExp || isCard ? '📦 Outros' : '💻 Extra'),
+            description: x.description, paymentMethod: isCard ? 'Crédito' : 'Débito',
+            accountId: isCard ? '' : document.getElementById('impAccount').value,
+            cardId: isCard ? document.getElementById('impCard').value : '',
+            amount: x.amount, status: isCard ? 'Pendente' : 'Pago', installment: '1/1',
+            isVehicle: isPosto, vehicleSubtype: isPosto ? 'Combustível' : ''
+          });
+        });
+        const count = importRows.length;
+        importRows = []; document.getElementById('importPreviewCard').classList.add('hidden'); fileInp.value = '';
+        saveState(); renderAll(); showToast(`${count} lançamento(s) importado(s)!`);
+      });
+
+      document.getElementById('btnSampleCSV').addEventListener('click', () => {
+        const c = state.selectedCompetence;
+        const csv = ['Data;Descricao;Valor', `05/${c.slice(5,7)}/${c.slice(0,4)};POSTO SHELL;-280,00`, `10/${c.slice(5,7)}/${c.slice(0,4)};SUPERMERCADO;-410,50`].join('\r\n');
+        downloadFile('\uFEFF' + csv, 'exemplo_financaspro.csv', 'text/csv;charset=utf-8;');
+      });
+
+      document.getElementById('btnExportCSV').addEventListener('click', () => {
+        const h = ['Data','Competencia','Tipo','Categoria','Descricao','Valor','Status','Custo_Veiculo'];
+        const rows = state.transactions.filter(t => !t.isTransfer && !t.isInvoicePayment).map(t => [formatDateBR(t.date), t.competence, t.type, t.category, `"${(t.description||'').replace(/"/g,'""')}"`, t.amount.toFixed(2).replace('.',','), t.status, t.isVehicle ? t.vehicleSubtype : ''].join(';'));
+        downloadFile('\uFEFF' + [h.join(';'), ...rows].join('\r\n'), `financaspro_${state.selectedCompetence}.csv`, 'text/csv;charset=utf-8;');
+        showToast('CSV exportado!');
+      });
+
+      document.getElementById('btnExportJSON').addEventListener('click', () => {
+        downloadFile(JSON.stringify(state, null, 2), `backup_financaspro_${getTodayDate()}.json`, 'application/json');
+        showToast('Backup JSON baixado!');
+      });
+
+      document.getElementById('inputImportJSON').addEventListener('change', e => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = ev => {
+          try {
+            const d = JSON.parse(ev.target.result);
+            if (!Array.isArray(d.transactions)) throw new Error();
+            state = Object.assign(state, d, { isDemoData: false });
+            saveState(); closeModal('dataModal'); renderAll(); showToast('Backup restaurado!');
+          } catch { showToast('JSON inválido.', 'error'); }
+        };
+        r.readAsText(f); e.target.value = '';
+      });
+
+      // ---- Inicialização Imediata ----
+      initTheme();
+      loadState();
+      switchTab('dashboard');
+    })();
+  </script>
+</body>
+</html>
